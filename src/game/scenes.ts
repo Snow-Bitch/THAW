@@ -6,7 +6,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     title: 'Monday Morning',
     arcId: 'arc_prologue',
     locationId: 'apartment',
-    summary: 'Andrew wakes up in Studio 4B and gets ready for a pizza shift.',
+    summary: 'Andrew wakes up. The morning routine is on you.',
     skippable: false,
     entryBeatId: 'wake',
     beats: {
@@ -16,37 +16,38 @@ export const SCENES: Record<string, SceneDefinition> = {
         locationLabel: 'Studio 4B · Lower Harbor',
         paragraphs: [
           'The radiator starts its argument with the pipes before the alarm does. Monday light leaks through the blinds in a thin gray strip.',
-          'Andrew sits up on the edge of the mattress and stares at the laundry chair like it might organize itself. It does not.',
-          'Harbor Slice expects him on the counter in under an hour. The city does not care that the weekend never quite happened.',
+          'Andrew sits up on the edge of the mattress in a thin sleep tee and shorts. The laundry chair has not organized itself overnight.',
+          'Harbor Slice expects him on the counter soon—but first he has to become someone who can leave the apartment.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('prologue_started', true);
         },
         choices: [
           {
-            id: 'get_ready',
-            label: 'Get ready for work',
-            nextBeatId: 'ready',
+            id: 'get_up',
+            label: 'Get out of bed',
+            nextBeatId: 'up',
           },
         ],
       },
-      ready: {
-        id: 'ready',
+      up: {
+        id: 'up',
         speakerName: 'Narration',
-        locationLabel: 'Studio 4B · Bathroom Mirror',
+        locationLabel: 'Studio 4B · Your Room',
         paragraphs: [
-          'Cold water. Toothpaste. The same hoodie as last week. In the mirror he looks exactly as tired as he is.',
-          'Keys, phone, wallet. The apartment door sticks, then gives.',
+          'Feet on cold laminate. The day is real now.',
+          'Bathroom first—brush your teeth, get a shower if the pipes allow. Then come back here and pull on the Harbor Slice uniform from your wardrobe (Stash).',
+          'Derek will notice if you show up in sleep clothes. The city will too.',
         ],
+        onEnter: (ctx) => {
+          ctx.setFlag('tut_out_of_bed', true);
+          ctx.setFlag('monday_wake_done', true);
+          ctx.setLocation('apartment', 'apt_bathroom');
+        },
         choices: [
           {
-            id: 'to_city',
-            label: 'Head out into the city',
-            onChoose: (ctx) => {
-              ctx.setFlag('monday_wake_done', true);
-              ctx.unlockLocation('pizza_job');
-              ctx.unlockLocation('cafe');
-            },
+            id: 'to_bathroom',
+            label: 'Step into the bathroom',
           },
         ],
       },

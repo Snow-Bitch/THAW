@@ -172,20 +172,76 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         locationId: 'apartment',
         name: 'Your Room',
         subtitle: 'Bed, laundry chair, and a view of wet slate roofs.',
+        hasEventBadge: (s) =>
+          s.flags.tut_out_of_bed === true &&
+          s.flags.tut_hygiene_done === true &&
+          s.flags.tut_uniform_on !== true,
         actions: [
+          {
+            id: 'wear_uniform',
+            label: 'Put on Harbor Slice uniform',
+            subtitle: 'Equip polo, work pants, and sneakers from your wardrobe.',
+            energyCost: 0,
+            timeAdvance: 0,
+            condition: (s) =>
+              s.flags.tut_out_of_bed === true && s.flags.tut_uniform_on !== true,
+            isLocked: (s) =>
+              s.flags.tut_hygiene_done !== true
+                ? 'Brush your teeth and shower in the Bathroom first'
+                : null,
+            onPerform: (ctx) => {
+              if (ctx.state.flags.tut_hygiene_done !== true) {
+                return 'Bathroom first. Derek can smell sleep on people.';
+              }
+              ctx.equipCloth('pizza_polo');
+              ctx.equipCloth('pizza_slacks');
+              ctx.equipCloth('sneakers_cheap');
+              ctx.setFlag('tut_uniform_on', true);
+              ctx.setFlag('tutorial_day1_done', true);
+              ctx.unlockLocation('pizza_job');
+              ctx.unlockLocation('cafe');
+              return 'Red polo, black pants, sneakers. The mirror still looks tired, but at least it looks employed. Harbor Slice is on your map.';
+            },
+          },
+          {
+            id: 'open_wardrobe_hint',
+            label: 'Check the wardrobe (Stash)',
+            subtitle: 'You can also equip pieces manually in the Stash tab.',
+            energyCost: 0,
+            timeAdvance: 0,
+            condition: (s) =>
+              s.flags.tut_hygiene_done === true && s.flags.tut_uniform_on !== true,
+            onPerform: (ctx) => {
+              const top = ctx.state.equipped.top;
+              const bottom = ctx.state.equipped.bottom;
+              const feet = ctx.state.equipped.footwear;
+              const uniformOn =
+                top === 'pizza_polo' &&
+                bottom === 'pizza_slacks' &&
+                feet === 'sneakers_cheap';
+              if (uniformOn) {
+                ctx.setFlag('tut_uniform_on', true);
+                ctx.setFlag('tutorial_day1_done', true);
+                ctx.unlockLocation('pizza_job');
+                ctx.unlockLocation('cafe');
+                return 'Uniform is on. Harbor Slice is unlocked on the map.';
+              }
+              return 'Open Stash (sidebar) and equip: Harbor Slice Polo, Black Work Pants, Cheap Canvas Sneakers—or use Put on Harbor Slice uniform here.';
+            },
+          },
           {
             id: 'sleep',
             label: 'Sleep until morning',
             subtitle: 'Restore Energy. Advance to the next day.',
             energyCost: 0,
             timeAdvance: 0,
-            condition: (s) => s.timeSlotIndex >= 2,
+            condition: (s) =>
+              s.timeSlotIndex >= 2 && s.flags.tut_uniform_on === true,
             onPerform: (ctx) => {
               const slots = 4 - ctx.state.timeSlotIndex;
               ctx.advanceTime(slots > 0 ? slots : 4);
               ctx.setStat('energy', ctx.state.stats.maxEnergy);
               ctx.adjustStat('willpower', 3);
-              // Saturday morning collection if Andrew ignored Moretti
               if (
                 ctx.state.flags.moretti_deadline_day != null &&
                 ctx.state.day >= Number(ctx.state.flags.moretti_deadline_day) &&
@@ -196,20 +252,17 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 );
                 return 'You do not wake up to the radiator. You wake up to hands that are not yours.';
               }
-              // Morning after no-show: Moretti reaches out
               if (
                 ctx.state.flags.mom_no_show === true &&
                 ctx.state.flags.moretti_contacted !== true
               ) {
                 ctx.setFlag('moretti_contacted', true);
-                // Friday deadline = next Friday after today, min day+1
                 const day = ctx.state.day;
-                // day 1 Monday → weekday index 0. Friday index 4.
                 const weekdayIndex = (day - 1) % 7;
                 const daysUntilFriday = (4 - weekdayIndex + 7) % 7 || 7;
                 const deadline = day + daysUntilFriday;
                 ctx.setFlag('moretti_meet_day', deadline);
-                ctx.setFlag('moretti_deadline_day', deadline + 1); // Saturday morning kills
+                ctx.setFlag('moretti_deadline_day', deadline + 1);
                 ctx.unlockLocation('iron_anchor');
                 ctx.triggerMessage('moretti_summons');
               }
@@ -222,6 +275,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             subtitle: 'Recover some Energy. Advance one time slot.',
             energyCost: 0,
             timeAdvance: 1,
+            condition: (s) => s.flags.tutorial_day1_done === true,
             onPerform: (ctx) => {
               ctx.adjustStat('energy', 18);
               return 'You doze with your shoes still on. It helps more than it should.';
@@ -233,6 +287,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             subtitle: 'Cheap fuel. +10 Energy.',
             energyCost: 0,
             timeAdvance: 0,
+            condition: (s) => s.flags.tut_out_of_bed === true,
             onPerform: (ctx) => {
               ctx.adjustStat('energy', 10);
               ctx.adjustStat('hygiene', -1);
@@ -246,27 +301,60 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         locationId: 'apartment',
         name: 'Bathroom',
         subtitle: 'A shower that argues about water pressure.',
+        hasEventBadge: (s) =>
+          s.flags.tut_out_of_bed === true && s.flags.tut_hygiene_done !== true,
         actions: [
           {
-            id: 'shower',
-            label: 'Shower',
-            subtitle: 'Restore Hygiene. Spend a little time.',
+            id: 'brush_teeth',
+            label: 'Brush your teeth',
+            subtitle: 'Mint, cold water, baseline adulting.',
             energyCost: 0,
-            timeAdvance: 1,
+            timeAdvance: 0,
+            condition: (s) => s.flags.tut_out_of_bed === true,
             onPerform: (ctx) => {
-              ctx.adjustStat('hygiene', 35);
-              return 'Hot water, thin towel, clean enough to face the day.';
+              ctx.setFlag('tut_brushed_teeth', true);
+              ctx.adjustStat('hygiene', 8);
+              if (
+                ctx.state.flags.tut_brushed_teeth === true &&
+                ctx.state.flags.tut_showered === true
+              ) {
+                ctx.setFlag('tut_hygiene_done', true);
+              }
+              // re-check after flag set in same action
+              if (ctx.state.flags.tut_showered === true) {
+                ctx.setFlag('tut_hygiene_done', true);
+                return 'Mint burn. Teeth done. Shower is already handled—head back to Your Room and put on the Harbor Slice uniform.';
+              }
+              return 'Mint burn and cold water. Still need a shower before you are fit for the counter.';
+            },
+          },
+          {
+            id: 'shower',
+            label: 'Take a shower',
+            subtitle: 'Wake up properly. Restores Hygiene.',
+            energyCost: 0,
+            timeAdvance: 0,
+            condition: (s) => s.flags.tut_out_of_bed === true,
+            onPerform: (ctx) => {
+              ctx.setFlag('tut_showered', true);
+              ctx.adjustStat('hygiene', 30);
+              if (ctx.state.flags.tut_brushed_teeth === true) {
+                ctx.setFlag('tut_hygiene_done', true);
+                return 'Hot water, thin towel, clean enough. Brush is done too—return to Your Room and gear up for Harbor Slice.';
+              }
+              return 'Hot water and a thin towel. Brush your teeth before you call this finished.';
             },
           },
           {
             id: 'quick_wash',
-            label: 'Wash face & brush teeth',
-            subtitle: 'Small Hygiene bump without burning a full slot.',
+            label: 'Wash face only',
+            subtitle: 'Not enough for Derek’s standards on a workday.',
             energyCost: 0,
             timeAdvance: 0,
+            condition: (s) => s.flags.tutorial_day1_done === true,
             onPerform: (ctx) => {
-              ctx.adjustStat('hygiene', 12);
-              return 'Mint burn and cold water. Fine. You are fine.';
+              ctx.adjustStat('hygiene', 10);
+              return 'Better than nothing. Barely.';
             },
           },
         ],
@@ -276,6 +364,8 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         locationId: 'apartment',
         name: 'Desk Computer',
         subtitle: 'Pass time the long way. Random rabbit holes included.',
+        isAvailable: (s) => s.flags.tut_uniform_on === true,
+        lockedSubtitle: 'Finish getting ready for work first.',
         hasEventBadge: (s) => s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
         actions: [
           {
@@ -351,6 +441,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     description:
       'Ticket printer, heat lamps, and a tip jar that never quite fills. Andrew’s weekday paycheck lives here.',
     travelTime: 1,
+    unlockHint: 'Put on your Harbor Slice uniform in Your Room after the bathroom.',
     subLocations: [
       {
         id: 'slice_counter',
@@ -370,6 +461,12 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             energyCost: 18,
             timeAdvance: 1,
             condition: (s) => s.timeSlotIndex <= 2,
+            isLocked: (s) =>
+              s.flags.tut_uniform_on !== true
+                ? 'Wear the Harbor Slice uniform first'
+                : s.equipped.top !== 'pizza_polo' || s.equipped.bottom !== 'pizza_slacks'
+                  ? 'Put the polo and work pants back on'
+                  : null,
             onPerform: (ctx) => {
               ctx.adjustStat('cash', 45);
               ctx.adjustStat('skill', 1);
