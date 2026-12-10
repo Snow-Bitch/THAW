@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Send, Smartphone} from 'lucide-react';
+import {ArrowLeft, Send, Smartphone} from 'lucide-react';
 import {interpolateText} from '../engine/gameEngine';
 import type {GameState, GameWorld} from '../engine/types';
 
@@ -9,6 +9,7 @@ interface PhoneViewProps {
   onMarkRead: (contactId: string) => void;
   onSendReply: (contactId: string, replyId: string) => void;
   onSendCustom: (contactId: string, text: string) => void;
+  onClose: () => void;
 }
 
 export function PhoneView({
@@ -17,6 +18,7 @@ export function PhoneView({
   onMarkRead,
   onSendReply,
   onSendCustom,
+  onClose,
 }: PhoneViewProps) {
   // Only show numbers you have actually heard from (thread exists)
   const contactIds = Object.keys(state.phone).filter((id) => world.contacts[id]);
@@ -57,15 +59,27 @@ export function PhoneView({
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
-      <header className="flex items-center gap-2.5">
-        <Smartphone className="w-6 h-6 text-[var(--accent-primary)]" aria-hidden="true" />
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
-            Phone
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Texts only appear after someone messages you.
-          </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to location</span>
+          </button>
+          <div className="flex items-center gap-2.5">
+            <Smartphone className="w-6 h-6 text-[var(--accent-primary)]" aria-hidden="true" />
+            <div>
+              <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
+                Phone
+              </h1>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Texts only appear after someone messages you.
+              </p>
+            </div>
+          </div>
         </div>
       </header>
 

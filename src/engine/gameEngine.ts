@@ -978,6 +978,14 @@ export function talkToNpc(
   if (!canTravel(state)) return state;
   const npc = world.npcs[npcId];
   if (!npc) return state;
+  // Clara only on/after the scheduled café day (or after the Mom meeting has happened)
+  if (npcId === 'clara') {
+    const meetingDay = Number(state.flags.mom_meeting_day ?? 0);
+    const allowed =
+      state.flags.met_mom === true ||
+      (meetingDay > 0 && state.day >= meetingDay);
+    if (!allowed) return state;
+  }
   return startScene(state, npc.talkSceneId, world);
 }
 

@@ -114,7 +114,10 @@ export const NPCS: Record<string, NpcDefinition> = {
         subLocationId: 'cafe_counter',
         timeSlots: ['Morning', 'Afternoon', 'Evening'],
         condition: (s) =>
-          s.flags.mom_meeting_scheduled === true || s.flags.met_mom === true,
+          s.flags.met_mom === true ||
+          (s.flags.mom_meeting_day != null &&
+            Number(s.flags.mom_meeting_day) > 0 &&
+            s.day >= Number(s.flags.mom_meeting_day)),
         statusText: 'Pulling shots and wiping the same stretch of bar',
       },
     ],

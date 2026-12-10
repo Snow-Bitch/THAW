@@ -602,6 +602,7 @@ export default function App() {
             onMarkRead={handleMarkPhoneRead}
             onSendReply={handleSendPhoneReply}
             onSendCustom={handleSendCustomPhone}
+            onClose={() => setActiveView('location')}
           />
         )}
 

@@ -603,11 +603,17 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             subtitle: 'Barista chatter.',
             sceneId: 'scene_talk_clara',
             condition: (s) =>
-              s.flags.mom_meeting_scheduled === true || s.flags.met_mom === true,
+              s.flags.met_mom === true ||
+              (s.flags.mom_meeting_day != null &&
+                Number(s.flags.mom_meeting_day) > 0 &&
+                s.day >= Number(s.flags.mom_meeting_day)),
             isLocked: (s) =>
-              s.flags.mom_meeting_scheduled !== true && s.flags.met_mom !== true
-                ? 'No reason to chat yet'
-                : null,
+              s.flags.met_mom === true ||
+              (s.flags.mom_meeting_day != null &&
+                Number(s.flags.mom_meeting_day) > 0 &&
+                s.day >= Number(s.flags.mom_meeting_day))
+                ? null
+                : 'Clara is busy until your scheduled café day',
           },
         ],
       },
