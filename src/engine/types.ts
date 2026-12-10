@@ -1,10 +1,23 @@
-export type StatKey =
-  | 'debt'
-  | 'suspicion'
-  | 'femininity'
-  | 'skill'
-  | 'willpower'
-  | 'heat';
+export type TimeSlot = 'Morning' | 'Afternoon' | 'Evening' | 'Late Night';
+
+export const TIME_SLOTS: TimeSlot[] = [
+  'Morning',
+  'Afternoon',
+  'Evening',
+  'Late Night',
+];
+
+export const WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
+
+export type Weekday = (typeof WEEKDAYS)[number];
 
 export type ClothingSlot =
   | 'head'
@@ -14,6 +27,8 @@ export type ClothingSlot =
   | 'lingerie'
   | 'accessory';
 
+export type ItemCategory = 'key' | 'intel' | 'consumable' | 'gift';
+
 export type RankId =
   | 'outsider'
   | 'bartender'
@@ -21,29 +36,41 @@ export type RankId =
   | 'dealer'
   | 'hostess';
 
-export type ShiftPeriod = 'Morning' | 'Afternoon' | 'Evening' | 'Late Night';
+export type MainView =
+  | 'location'
+  | 'map'
+  | 'stories'
+  | 'phone'
+  | 'stash'
+  | 'settings';
 
-export interface ClothingItem {
-  id: string;
-  name: string;
-  slot: ClothingSlot;
-  femininityBonus: number;
-  suspicionMod: number;
-  minRank?: RankId;
-  description: string;
-  tags: string[];
+export type FlagValue = string | number | boolean;
+
+export interface CoreStats {
+  debt: number;
+  cash: number;
+  masc: number;
+  fem: number;
+  attract: number;
+  energy: number;
+  maxEnergy: number;
+  hygiene: number;
+  suspicion: number;
+  skill: number;
+  willpower: number;
+  heat: number;
+  lewd: number;
+  rep: number;
 }
 
-export type ItemCategory = 'key' | 'intel' | 'consumable' | 'personal';
-
-export interface InventoryItem {
-  id: string;
-  name: string;
-  category: ItemCategory;
-  description: string;
-  usable?: boolean;
-  consumeOnUse?: boolean;
-  useEffect?: string;
+export interface DerivedMetrics {
+  presentation: number;
+  outfitFemBonus: number;
+  outfitAttractBonus: number;
+  outfitSuspicionMod: number;
+  effectiveSuspicion: number;
+  effectiveAttract: number;
+  styleLabel: string;
 }
 
 export interface RankDefinition {
@@ -51,217 +78,323 @@ export interface RankDefinition {
   title: string;
   order: number;
   shiftPay: number;
-  minPresentation: number;
+  cashTips: number;
+  minFem: number;
   minSkill: number;
   maxSuspicion: number;
   description: string;
   perks: string[];
 }
 
-export type FlagValue = boolean | string | number;
+export interface ClothingItem {
+  id: string;
+  name: string;
+  slot: ClothingSlot;
+  femBonus: number;
+  mascMod: number;
+  attractBonus: number;
+  suspicionMod: number;
+  price?: number;
+  minRank?: RankId;
+  description: string;
+  tags: string[];
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: ItemCategory;
+  description: string;
+  price?: number;
+  usable?: boolean;
+  consumeOnUse?: boolean;
+  effectLabel?: string;
+  onUse?: (ctx: EffectContext) => void;
+}
+
+export interface PhoneMessageEntry {
+  id: string;
+  sender: 'npc' | 'player' | 'system';
+  text: string;
+  timestamp: string;
+}
+
+export interface PhoneThread {
+  unread: number;
+  messages: PhoneMessageEntry[];
+  pendingReplyIds: string[];
+}
 
 export interface PhoneContact {
   id: string;
   name: string;
   role: string;
-}
-
-export interface PhoneMessage {
-  id: string;
-  sender: 'npc' | 'player';
-  text: string;
-  timestamp: string;
-}
-
-export interface PhoneReplyOption {
-  id: string;
-  label: string;
-  text: string;
-  condition?: string;
-  effects?: string;
-  npcFollowUp?: string;
+  avatarInitial: string;
+  accentColor: string;
 }
 
 export interface PhoneMessageTemplate {
   id: string;
   contactId: string;
   text: string;
-  replyIds?: string[];
+  replyIds: string[];
 }
 
-export interface PhoneThreadState {
-  unread: number;
-  messages: PhoneMessage[];
-  pendingReplies: string[];
-}
-
-export interface LocationDefinition {
+export interface PhoneReplyOption {
   id: string;
-  name: string;
-  district: string;
-  description: string;
-  hubPassageId: string;
-  unlockHint?: string;
+  label: string;
+  text: string;
+  condition?: (state: GameState, world: GameWorld) => boolean;
+  onSelect?: (ctx: EffectContext) => void;
+  npcFollowUp?: string;
 }
 
 export interface NpcPresenceRule {
   locationId: string;
-  condition?: string;
-  statusText?: string;
+  subLocationId?: string;
+  timeSlots?: TimeSlot[];
+  weekdaysOnly?: boolean;
+  condition?: (state: GameState, world: GameWorld) => boolean;
+  statusText: string;
 }
 
 export interface NpcDefinition {
   id: string;
   name: string;
   role: string;
-  talkPassageId: string;
+  initial: string;
+  accentColor: string;
+  bio: string;
+  scheduleSummary: string[];
+  talkSceneId: string;
   presence: NpcPresenceRule[];
+  getQuestHint: (state: GameState, world: GameWorld) => string | null;
 }
 
-export interface LocationSceneDefinition {
+export interface DistrictDefinition {
   id: string;
-  locationId: string;
-  title: string;
-  description: string;
-  targetPassageId: string;
-  condition?: string;
-  autoTrigger?: boolean;
-  once?: boolean;
-  priority?: number;
+  name: string;
+  tagline: string;
+  order: number;
 }
 
-export interface PlayerState {
-  currentPassageId: string;
-  currentLocationId: string;
-  unlockedLocations: string[];
-  triggeredScenes: string[];
-  history: string[];
-  visitedCounts: Record<string, number>;
-  stats: Record<StatKey, number>;
-  rank: RankId;
-  day: number;
-  shift: ShiftPeriod;
-  shiftsCompleted: number;
-  equipped: Partial<Record<ClothingSlot, string>>;
-  wardrobeOwned: string[];
-  inventory: Record<string, number>;
-  flags: Record<string, FlagValue>;
-  phone: Record<string, PhoneThreadState>;
-  sentPhoneReplies: string[];
-  triggeredPhoneMessages: string[];
-  lastChanges: string[];
-}
-
-export type ContentBlock =
-  | {
-      type: 'text';
-      content: string;
-    }
-  | {
-      type: 'conditional';
-      branches: Array<{
-        condition: string | null; // null represents <<else>>
-        blocks: ContentBlock[];
-      }>;
-    };
-
-export interface Choice {
+export interface RoomAction {
   id: string;
   label: string;
-  targetPassageId: string;
-  condition?: string;
-  effects?: string;
-  lockedHint?: string;
-  showWhenLocked?: boolean;
+  subtitle: string;
+  energyCost?: number;
+  cashCost?: number;
+  timeAdvance?: number;
+  hygieneDelta?: number;
+  condition?: (state: GameState, world: GameWorld) => boolean;
+  isLocked?: (state: GameState, world: GameWorld) => string | null;
+  sceneId?: string;
+  onPerform?: (ctx: EffectContext) => string | void;
 }
 
-export interface PassageInputPrompt {
-  /** Flag key to write the entered value into (e.g. "playerName") */
-  field: string;
-  /** Passage to go to after the player confirms the input */
-  nextPassageId: string;
-  placeholder?: string;
-  buttonLabel?: string;
+export interface SubLocationDefinition {
+  id: string;
+  locationId: string;
+  name: string;
+  subtitle: string;
+  lockedSubtitle?: string;
+  isAvailable?: (state: GameState, world: GameWorld) => boolean;
+  autoTriggerSceneId?: (state: GameState, world: GameWorld) => string | null;
+  hasEventBadge?: (state: GameState, world: GameWorld) => boolean;
+  actions: RoomAction[];
 }
 
-export interface Passage {
+export interface LocationDefinition {
+  id: string;
+  districtId: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  travelTime?: number;
+  unlockHint?: string;
+  isHome?: boolean;
+  subLocations: SubLocationDefinition[];
+}
+
+export interface SceneChoice {
+  id: string;
+  label: string;
+  hint?: string;
+  nextBeatId?: string;
+  nextSceneId?: string;
+  condition?: (state: GameState, world: GameWorld) => boolean;
+  lockedReason?: (state: GameState, world: GameWorld) => string | null;
+  onChoose?: (ctx: EffectContext) => void;
+}
+
+export interface SceneInputPrompt {
+  flagKey: string;
+  label: string;
+  placeholder: string;
+  buttonLabel: string;
+  defaultValue?: string;
+  nextBeatId?: string;
+  nextSceneId?: string;
+  onSubmit?: (value: string, ctx: EffectContext) => void;
+}
+
+export interface SceneBeat {
+  id: string;
+  speakerId?: string;
+  speakerName?: string;
+  speakerRole?: string;
+  locationLabel?: string;
+  image?: string;
+  paragraphs: string[] | ((state: GameState, world: GameWorld) => string[]);
+  onEnter?: (ctx: EffectContext) => void;
+  nextBeatId?: string;
+  nextSceneId?: string;
+  continueLabel?: string;
+  inputPrompt?: SceneInputPrompt;
+  choices?: SceneChoice[];
+}
+
+export interface SceneDefinition {
   id: string;
   title: string;
-  location?: string;
+  arcId?: string;
   locationId?: string;
-  mode?: 'hub' | 'scene';
-  sceneImage?: string;
-  tags: string[];
-  onEnter?: string;
-  /** When present, the UI shows a text input instead of (or above) normal choices */
-  inputPrompt?: PassageInputPrompt;
-  blocks: ContentBlock[];
-  choices: Choice[];
+  summary: string;
+  skippable?: boolean;
+  isMature?: boolean;
+  entryBeatId: string;
+  beats: Record<string, SceneBeat>;
 }
 
-export interface WorldConfig {
+export interface StoryArcStep {
+  id: string;
+  title: string;
+  description: string;
+  isCompleted: (state: GameState) => boolean;
+  isAvailable: (state: GameState) => boolean;
+  triggerLocationId?: string;
+  triggerSceneId?: string;
+}
+
+export interface StoryArcDefinition {
+  id: string;
   title: string;
   subtitle: string;
-  startPassageId: string;
+  steps: StoryArcStep[];
+}
+
+export interface ArrivalTrigger {
+  id: string;
+  locationId: string;
+  sceneId: string;
+  once: boolean;
+  priority: number;
+  condition: (state: GameState, world: GameWorld) => boolean;
+}
+
+export interface ActiveSceneState {
+  sceneId: string;
+  beatId: string;
+}
+
+export interface StatChangeLog {
+  label: string;
+  delta: string;
+  tone: 'positive' | 'negative' | 'neutral';
+}
+
+export interface ActivityToast {
+  title: string;
+  body: string;
+  changes: StatChangeLog[];
+}
+
+export interface GameState {
+  day: number;
+  timeSlotIndex: number;
+  stats: CoreStats;
+  rank: RankId;
+  shiftsCompleted: number;
+  currentLocationId: string;
+  selectedSubLocationId: string | null;
+  unlockedLocationIds: string[];
+  equipped: Partial<Record<ClothingSlot, string>>;
+  wardrobe: string[];
+  inventory: Record<string, number>;
+  flags: Record<string, FlagValue>;
+  npcTrust: Record<string, number>;
+  pinnedNpcIds: string[];
+  completedSceneIds: string[];
+  triggeredEvents: string[];
+  triggeredMessages: string[];
+  repliedPhoneIds: string[];
+  phone: Record<string, PhoneThread>;
+  activeScene: ActiveSceneState | null;
+  gameOverReason: string | null;
+  lastActivity: ActivityToast | null;
+}
+
+export interface EffectContext {
+  state: GameState;
+  world: GameWorld;
+  addDelta: (label: string, delta: string, tone?: 'positive' | 'negative' | 'neutral') => void;
+  adjustStat: (key: keyof CoreStats, amount: number, customLabel?: string) => void;
+  setStat: (key: keyof CoreStats, value: number) => void;
+  setFlag: (key: string, value: FlagValue) => void;
+  adjustTrust: (npcId: string, amount: number) => void;
+  unlockLocation: (locationId: string) => void;
+  setLocation: (locationId: string, subLocationId?: string | null) => void;
+  addItem: (itemId: string, qty?: number) => void;
+  removeItem: (itemId: string, qty?: number) => void;
+  unlockCloth: (clothId: string) => void;
+  equipCloth: (clothId: string) => void;
+  setRank: (rank: RankId) => void;
+  payShiftWage: () => void;
+  advanceTime: (slots?: number) => void;
+  triggerMessage: (messageId: string) => void;
+  receiveMessage: (contactId: string, text: string) => void;
+  markGameOver: (reason: string) => void;
+}
+
+export interface GameWorld {
+  title: string;
+  subtitle: string;
+  startSceneId: string;
   initialLocationId: string;
+  initialSubLocationId: string;
   initialUnlockedLocations: string[];
-  initialStats: Record<StatKey, number>;
+  initialStats: CoreStats;
   initialRank: RankId;
-  initialDay: number;
-  initialShift: ShiftPeriod;
   initialEquipped: Partial<Record<ClothingSlot, string>>;
   initialWardrobe: string[];
   initialInventory: Record<string, number>;
   initialFlags: Record<string, FlagValue>;
-  initialPhone?: Record<string, PhoneThreadState>;
+  initialPinnedNpcs: string[];
+  initialPhone: Record<string, PhoneThread>;
   ranks: Record<RankId, RankDefinition>;
+  districts: Record<string, DistrictDefinition>;
+  locations: Record<string, LocationDefinition>;
   clothing: Record<string, ClothingItem>;
   items: Record<string, InventoryItem>;
-  locations: Record<string, LocationDefinition>;
   npcs: Record<string, NpcDefinition>;
-  locationScenes: Record<string, LocationSceneDefinition>;
   contacts: Record<string, PhoneContact>;
   phoneMessages: Record<string, PhoneMessageTemplate>;
   phoneReplies: Record<string, PhoneReplyOption>;
-}
-
-export interface EffectiveMetrics {
-  presentation: number;
-  baseFemininity: number;
-  outfitFemininityBonus: number;
-  outfitSuspicionMod: number;
-  effectiveSuspicion: number;
-  rankDef: RankDefinition;
-}
-
-export interface RenderedChoice {
-  choice: Choice;
-  available: boolean;
-  lockedReason?: string;
-}
-
-export interface RenderedPassage {
-  id: string;
-  title: string;
-  location?: string;
-  locationId?: string;
-  isInScene: boolean;
-  sceneImage?: string;
-  tags: string[];
-  paragraphs: string[];
-  choices: RenderedChoice[];
-  inputPrompt?: PassageInputPrompt;
+  scenes: Record<string, SceneDefinition>;
+  storyArcs: StoryArcDefinition[];
+  arrivalTriggers: ArrivalTrigger[];
+  tips: Array<{id: string; title: string; text: string; condition?: (state: GameState) => boolean}>;
 }
 
 export interface SaveSlotData {
-  version: number;
   slotId: string;
   label: string;
   savedAt: string;
-  passageTitle: string;
   day: number;
-  shift: ShiftPeriod;
-  debt: number;
+  timeSlot: TimeSlot;
+  locationName: string;
   rankTitle: string;
-  state: PlayerState;
+  debt: number;
+  cash: number;
+  state: GameState;
 }

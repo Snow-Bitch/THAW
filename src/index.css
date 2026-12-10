@@ -3,18 +3,61 @@
 
 @theme {
   --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-serif: "Source Serif 4", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+}
+
+:root {
+  --bg-primary: #f4f2fa;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #ebe7f5;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8f6fc;
+  --accent-primary: #6f3ec2;
+  --accent-secondary: #c93469;
+  --accent-tertiary: #0b8a70;
+  --accent-warning: #b56510;
+  --accent-danger: #c62839;
+  --text-primary: #171424;
+  --text-secondary: #4e4766;
+  --text-muted: #766e8f;
+  --border-subtle: rgba(23, 20, 36, 0.08);
+  --border-default: rgba(23, 20, 36, 0.13);
+  --border-strong: rgba(23, 20, 36, 0.24);
+  --shadow-card: 0 2px 10px rgba(20, 16, 40, 0.05);
+}
+
+html.dark {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a26;
+  --bg-card: #16161f;
+  --bg-elevated: #1e1e2c;
+  --accent-primary: #d4a5ff;
+  --accent-secondary: #ff6b9d;
+  --accent-tertiary: #00d4aa;
+  --accent-warning: #ffb347;
+  --accent-danger: #ff4757;
+  --text-primary: #f0e6ff;
+  --text-secondary: #a89bc4;
+  --text-muted: #6b6080;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 
   body {
     min-height: 100vh;
     overflow-x: hidden;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 }
 
