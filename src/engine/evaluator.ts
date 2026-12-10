@@ -674,6 +674,12 @@ export function executeEffects(
           }
           break;
         }
+        case 'advanceDay': {
+          const days = Math.max(1, Number(rawArgs[0] ?? 1) || 1);
+          next.day += days;
+          changes.push(days === 1 ? `Day ${next.day}` : `+${days} days · Day ${next.day}`);
+          break;
+        }
         case 'triggerText': {
           const msgId = String(rawArgs[0] ?? '');
           const tmpl = world.phoneMessages?.[msgId];

@@ -3,9 +3,9 @@ import type {WorldConfig} from '../engine/types';
 export const WORLD_CONFIG: WorldConfig = {
   title: 'Velvet Ledger',
   subtitle: 'An Undercover Noir Interactive Fiction Engine',
-  startPassageId: 'cafe_waiting',
-  initialLocationId: 'cafe',
-  initialUnlockedLocations: ['apartment', 'cafe', 'harbor_office'],
+  startPassageId: 'loc_apartment',
+  initialLocationId: 'apartment',
+  initialUnlockedLocations: ['apartment'],
   initialStats: {
     debt: 0,
     suspicion: 0,
@@ -33,6 +33,8 @@ export const WORLD_CONFIG: WorldConfig = {
     checked_clinic_records: false,
     cover_name: 'Valerie Mercer',
     playerName: '',
+    agreed_to_undercover: false,
+    early_bad_ending: false,
   },
 
   ranks: {
@@ -193,7 +195,7 @@ export const WORLD_CONFIG: WorldConfig = {
       name: 'Co-Signed Promissory Note',
       category: 'key',
       description:
-        'Cream bond paper bearing your signature beside a forged hospital stamp. Principal owed: $48,500.',
+        'Cream bond paper bearing your signature beside a forged hospital stamp. Principal owed: $500,000.',
     },
     fake_id_valerie: {
       id: 'fake_id_valerie',
@@ -251,6 +253,15 @@ export const WORLD_CONFIG: WorldConfig = {
       description:
         'Chipped ceramic mugs, rain-streaked glass, and dockworkers trading rumors before the evening boats depart.',
       hubPassageId: 'loc_cafe',
+    },
+    iron_anchor: {
+      id: 'iron_anchor',
+      name: 'The Iron Anchor',
+      district: 'Lower Harbor · Pier 9',
+      description:
+        'A low-ceilinged bar that does not cater to tourists. Vincent Moretti conducts collections from the back booth.',
+      hubPassageId: 'loc_iron_anchor',
+      unlockHint: 'Receive Moretti’s summons after the loan goes bad',
     },
     harbor_office: {
       id: 'harbor_office',
@@ -349,16 +360,27 @@ export const WORLD_CONFIG: WorldConfig = {
   },
 
   locationScenes: {
-    apt_door_envelope: {
-      id: 'apt_door_envelope',
+    apt_unknown_text: {
+      id: 'apt_unknown_text',
       locationId: 'apartment',
-      title: 'A Damp Envelope Under the Door',
-      description: 'Something paper-thin was slipped beneath your apartment threshold.',
-      targetPassageId: 'scene_apt_envelope',
-      condition: 'visited("dressing_room")',
+      title: 'Unknown Number',
+      description: 'Your phone buzzes with a message from a number you do not recognize.',
+      targetPassageId: 'scene_apartment_unknown_text',
+      condition: 'flags.read_parent_text != true && flags.signed_loan != true',
       autoTrigger: true,
       once: true,
-      priority: 10,
+      priority: 20,
+    },
+    apt_week_later: {
+      id: 'apt_week_later',
+      locationId: 'apartment',
+      title: 'One Week of Silence',
+      description: 'Seven days since the signing. The clinic was fake. Your phone is about to buzz again.',
+      targetPassageId: 'scene_apartment_week_later',
+      condition: 'flags.signed_loan == true && flags.parent_vanished != true',
+      autoTrigger: true,
+      once: true,
+      priority: 20,
     },
     apt_mirror_routine: {
       id: 'apt_mirror_routine',
@@ -366,19 +388,20 @@ export const WORLD_CONFIG: WorldConfig = {
       title: 'Rehearse Voice & Stride Alone',
       description: 'Use the privacy of your studio mirror to drill cadence and balance before your next shift.',
       targetPassageId: 'scene_apt_mirror',
+      condition: 'flags.agreed_to_undercover == true',
       autoTrigger: false,
       once: false,
     },
-    cafe_first_return: {
-      id: 'cafe_first_return',
+    cafe_parent_meeting: {
+      id: 'cafe_parent_meeting',
       locationId: 'cafe',
-      title: 'The Empty Corner Booth',
-      description: 'Returning to the café after the loan signing brings an unexpected recognition.',
-      targetPassageId: 'scene_cafe_return',
-      condition: 'visited("dressing_room")',
+      title: 'Corner Table by the Window',
+      description: 'Your parent asked you to wait at the corner table. They are not here yet.',
+      targetPassageId: 'scene_cafe_waiting',
+      condition: 'flags.agreed_to_meet == true && flags.met_parent != true',
       autoTrigger: true,
       once: true,
-      priority: 10,
+      priority: 20,
     },
     cafe_ferry_whispers: {
       id: 'cafe_ferry_whispers',
@@ -389,6 +412,17 @@ export const WORLD_CONFIG: WorldConfig = {
       condition: 'flags.completed_first_shift == true',
       autoTrigger: false,
       once: true,
+    },
+    iron_anchor_collection: {
+      id: 'iron_anchor_collection',
+      locationId: 'iron_anchor',
+      title: 'Collection Appointment',
+      description: 'Vincent Moretti is waiting in the back booth with your note open on the table.',
+      targetPassageId: 'scene_iron_anchor_terms',
+      condition: 'flags.met_moretti != true && flags.signed_loan == true',
+      autoTrigger: true,
+      once: true,
+      priority: 20,
     },
     harbor_first_audit: {
       id: 'harbor_first_audit',
@@ -417,7 +451,7 @@ export const WORLD_CONFIG: WorldConfig = {
       title: 'Private Silk Fitting',
       description: 'Madame Céleste has an unclaimed silk headscarf fitted to your measurements.',
       targetPassageId: 'scene_arcade_fitting',
-      condition: 'visited("dressing_room")',
+      condition: 'flags.agreed_to_undercover == true',
       autoTrigger: false,
       once: true,
     },

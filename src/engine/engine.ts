@@ -98,12 +98,45 @@ export function createInitialState(
     lastChanges: [],
   };
 
+  let state = baseState;
   if (startPassage?.onEnter) {
-    const {nextState} = executeEffects(startPassage.onEnter, baseState, world);
-    return nextState;
+    const {nextState} = executeEffects(startPassage.onEnter, state, world);
+    state = nextState;
   }
 
-  return baseState;
+  // Fire an auto-trigger location scene on new game if one is available
+  // at the starting location (mirrors travelToLocation behaviour).
+  const triggered = state.triggeredScenes ?? [];
+  const autoScenes = Object.values(world.locationScenes ?? {})
+    .filter(
+      (scene) =>
+        scene.locationId === state.currentLocationId &&
+        Boolean(scene.autoTrigger) &&
+        !(scene.once && triggered.includes(scene.id)) &&
+        evaluateCondition(scene.condition, state, world),
+    )
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+
+  const autoScene = autoScenes[0];
+  if (autoScene && passages[autoScene.targetPassageId]) {
+    const withSceneFlag: PlayerState = {
+      ...state,
+      triggeredScenes:
+        autoScene.once && !triggered.includes(autoScene.id)
+          ? [...triggered, autoScene.id]
+          : triggered,
+    };
+    return transitionToPassage(
+      withSceneFlag,
+      autoScene.targetPassageId,
+      passages,
+      world,
+      [`Scene: ${autoScene.title}`],
+      state.currentLocationId,
+    );
+  }
+
+  return state;
 }
 
 function resolveBlocksToText(
