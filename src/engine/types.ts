@@ -41,7 +41,8 @@ export type MainView =
   | 'map'
   | 'stories'
   | 'phone'
-  | 'stash'
+  | 'inventory'
+  | 'wardrobe'
   | 'settings';
 
 export type FlagValue = string | number | boolean;

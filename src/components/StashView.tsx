@@ -1,15 +1,17 @@
-import {useState} from 'react';
-import {Check, Lock, Package, Shirt, Sparkles, Wand2} from 'lucide-react';
+import {ArrowLeft, Check, Lock, Package, Shirt, Sparkles, Wand2} from 'lucide-react';
 import {computeDerivedMetrics} from '../engine/gameEngine';
 import type {ClothingSlot, GameState, GameWorld} from '../engine/types';
 
 interface StashViewProps {
   state: GameState;
   world: GameWorld;
+  /** inventory = pocket items only; wardrobe = clothing (location-gated) */
+  mode: 'inventory' | 'wardrobe';
   onEquipClothing: (clothId: string) => void;
   onUnequipSlot: (slot: ClothingSlot) => void;
   onEquipBestSalon: () => void;
   onUseItem: (itemId: string) => void;
+  onClose: () => void;
 }
 
 const SLOT_ORDER: Array<{slot: ClothingSlot; label: string}> = [
@@ -24,12 +26,13 @@ const SLOT_ORDER: Array<{slot: ClothingSlot; label: string}> = [
 export function StashView({
   state,
   world,
+  mode,
   onEquipClothing,
   onUnequipSlot,
   onEquipBestSalon,
   onUseItem,
+  onClose,
 }: StashViewProps) {
-  const [tab, setTab] = useState<'wardrobe' | 'inventory'>('wardrobe');
   const derived = computeDerivedMetrics(state, world);
   const ownedClothes = state.wardrobe
     .map((id) => world.clothing[id])
@@ -46,44 +49,29 @@ export function StashView({
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
-            Stash & Wardrobe
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Dress for The Velvet Ledger floor or use pocket consumables and intel.
-          </p>
-        </div>
-
-        <div className="inline-flex p-1 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+        <div className="space-y-2">
           <button
             type="button"
-            onClick={() => setTab('wardrobe')}
-            className={`px-3.5 py-1.5 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              tab === 'wardrobe'
-                ? 'bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer transition-colors"
           >
-            <Shirt className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Wardrobe ({ownedClothes.length})</span>
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to location</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setTab('inventory')}
-            className={`px-3.5 py-1.5 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              tab === 'inventory'
-                ? 'bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Package className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Satchel ({ownedItems.length})</span>
-          </button>
+          <div>
+            <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
+              {mode === 'wardrobe' ? 'Wardrobe' : 'Inventory'}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {mode === 'wardrobe'
+                ? 'Change clothes here. Available at your apartment and a few key locations.'
+                : 'Pocket items, keys, consumables, and intel.'}
+            </p>
+          </div>
         </div>
       </header>
 
-      {tab === 'wardrobe' ? (
+      {mode === 'wardrobe' ? (
         <div className="space-y-6">
           {/* Active Ensemble Summary */}
           <section className="p-4 rounded-[12px] bg-[var(--bg-card)] border border-[var(--border-default)] space-y-3">

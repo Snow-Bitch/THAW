@@ -199,35 +199,17 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ctx.setFlag('tut_uniform_on', true);
               ctx.setFlag('tutorial_day1_done', true);
               ctx.unlockLocation('pizza_job');
-              ctx.unlockLocation('cafe');
-              return 'Red polo, black pants, sneakers. The mirror still looks tired, but at least it looks employed. Harbor Slice is on your map.';
+              return 'Red polo, black pants, sneakers. Harbor Slice is on your map—open Travel and head to work. The café stays closed until life gives you a reason.';
             },
           },
           {
-            id: 'open_wardrobe_hint',
-            label: 'Check the wardrobe (Stash)',
-            subtitle: 'You can also equip pieces manually in the Stash tab.',
+            id: 'open_wardrobe',
+            label: 'Open wardrobe',
+            subtitle: 'Change clothes. Only available here and at a few key places later.',
             energyCost: 0,
             timeAdvance: 0,
-            condition: (s) =>
-              s.flags.tut_hygiene_done === true && s.flags.tut_uniform_on !== true,
-            onPerform: (ctx) => {
-              const top = ctx.state.equipped.top;
-              const bottom = ctx.state.equipped.bottom;
-              const feet = ctx.state.equipped.footwear;
-              const uniformOn =
-                top === 'pizza_polo' &&
-                bottom === 'pizza_slacks' &&
-                feet === 'sneakers_cheap';
-              if (uniformOn) {
-                ctx.setFlag('tut_uniform_on', true);
-                ctx.setFlag('tutorial_day1_done', true);
-                ctx.unlockLocation('pizza_job');
-                ctx.unlockLocation('cafe');
-                return 'Uniform is on. Harbor Slice is unlocked on the map.';
-              }
-              return 'Open Stash (sidebar) and equip: Harbor Slice Polo, Black Work Pants, Cheap Canvas Sneakers—or use Put on Harbor Slice uniform here.';
-            },
+            condition: (s) => s.flags.tut_out_of_bed === true,
+            // Handled in App: switches to wardrobe view (does not run engine onPerform)
           },
           {
             id: 'sleep',
@@ -540,6 +522,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     description:
       'Chipped mugs, fogged windows, and the kind of privacy that only exists because nobody is really listening.',
     travelTime: 1,
+    unlockHint: 'Unlocks when Mom sets a meeting over text.',
     subLocations: [
       {
         id: 'cafe_corner',
@@ -620,6 +603,12 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             label: 'Talk to Clara',
             subtitle: 'Barista chatter.',
             sceneId: 'scene_talk_clara',
+            condition: (s) =>
+              s.flags.mom_meeting_scheduled === true || s.flags.met_mom === true,
+            isLocked: (s) =>
+              s.flags.mom_meeting_scheduled !== true && s.flags.met_mom !== true
+                ? 'No reason to chat yet'
+                : null,
           },
         ],
       },
@@ -699,12 +688,27 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         subtitle: 'Cedar, mirrors, and a tag that says VALERIE MERCER.',
         actions: [
           {
+            id: 'open_wardrobe',
+            label: 'Open wardrobe',
+            subtitle: 'Change into cover clothes before hitting the floor.',
+            timeAdvance: 0,
+          },
+          {
             id: 'change_cover',
-            label: 'Change into cover kit',
-            subtitle: 'Equip the salon uniform from your Stash first.',
+            label: 'Quick-equip cover kit',
+            subtitle: 'Puts on blouse, skirt, heels, pearls, and underlayer if owned.',
             timeAdvance: 0,
             onPerform: (ctx) => {
-              return 'Use the Stash tab to equip blouse, skirt, heels, and the rest before inspection.';
+              for (const id of [
+                'ivory_silk_blouse',
+                'obsidian_pencil_skirt',
+                'kitten_heel_pumps',
+                'pearl_studs',
+                'lace_camisole',
+              ]) {
+                if (ctx.state.wardrobe.includes(id)) ctx.equipCloth(id);
+              }
+              return 'Cover kit applied from your wardrobe.';
             },
           },
           {

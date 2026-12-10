@@ -46,7 +46,7 @@ interface SidebarProps {
 }
 
 const STAT_HELP = [
-  {label: 'Masc / Fem', text: 'Core gender presentation baseline. Equipped Stash clothing boosts Fem into combined Presentation.'},
+  {label: 'Masc / Fem', text: 'Core gender presentation baseline. Equipped wardrobe clothing boosts Fem into combined Presentation.'},
   {label: 'Presentation', text: 'Fem + Outfit Bonus. Unlocks Matron Vane inspection (24+) and higher salon ranks.'},
   {label: 'Energy / Hygiene', text: 'Shifts cost Energy and trim Hygiene. Sleep at Your Apartment or drink Harborview coffee to recover.'},
   {label: 'Suspicion', text: 'Base suspicion modified by clothing. Lower keeps stewards off your back during shifts.'},
@@ -183,8 +183,8 @@ export function Sidebar({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => onSelectView('stash')}
-              title="Open Wardrobe & Stash"
+              onClick={() => onSelectView('inventory')}
+              title="Open Inventory"
               className="w-11 h-11 rounded-[10px] shrink-0 bg-gradient-to-br from-[#2f2150] to-[#4a1f38] border border-[var(--border-default)] flex items-center justify-center font-display text-xl font-bold text-[#f0e6ff] cursor-pointer"
             >
               {avatarChar}
@@ -205,7 +205,7 @@ export function Sidebar({
           <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs tabular-nums">
             <button
               type="button"
-              onClick={() => onSelectView('stash')}
+              onClick={() => onSelectView('inventory')}
               className="px-2 py-1 rounded-[6px] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-elevated)] font-semibold text-[var(--accent-tertiary)] cursor-pointer transition-colors"
             >
               {formatCurrency(state.stats.cash)}
@@ -421,15 +421,15 @@ export function Sidebar({
 
             <button
               type="button"
-              onClick={() => onSelectView('stash')}
+              onClick={() => onSelectView('inventory')}
               className={`w-full px-2.5 py-2 rounded-[8px] text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeView === 'stash'
+                activeView === 'inventory'
                   ? 'bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--border-default)]'
                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] border border-transparent'
               }`}
             >
               <Package className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Stash & Wardrobe</span>
+              <span>Inventory</span>
             </button>
 
             <button

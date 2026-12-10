@@ -253,7 +253,14 @@ export default function App() {
 
   const handlePerformAction = useCallback(
     (action: RoomAction) => {
+      if (action.id === 'open_wardrobe' || action.id === 'open_wardrobe_hint') {
+        setActiveView('wardrobe');
+        return;
+      }
       commitTransition(performRoomAction(gameState, action, GAME_WORLD));
+      if (action.id === 'wear_uniform') {
+        setActiveView('location');
+      }
     },
     [commitTransition, gameState],
   );
@@ -296,7 +303,33 @@ export default function App() {
 
   const handleEquipClothing = useCallback(
     (clothId: string) => {
-      commitTransition(equipClothingItem(gameState, clothId, GAME_WORLD), false);
+      let next = equipClothingItem(gameState, clothId, GAME_WORLD);
+      // Tutorial: detect full Harbor Slice uniform equipped via wardrobe UI
+      if (
+        next.flags.tut_hygiene_done === true &&
+        next.flags.tut_uniform_on !== true &&
+        next.equipped.top === 'pizza_polo' &&
+        next.equipped.bottom === 'pizza_slacks' &&
+        next.equipped.footwear === 'sneakers_cheap'
+      ) {
+        next = {
+          ...next,
+          flags: {
+            ...next.flags,
+            tut_uniform_on: true,
+            tutorial_day1_done: true,
+          },
+          unlockedLocationIds: next.unlockedLocationIds.includes('pizza_job')
+            ? next.unlockedLocationIds
+            : [...next.unlockedLocationIds, 'pizza_job'],
+          lastActivity: {
+            title: 'Uniform On',
+            body: 'Harbor Slice is on your map. Open Travel and go to work.',
+            changes: next.lastActivity?.changes ?? [],
+          },
+        };
+      }
+      commitTransition(next, false);
     },
     [commitTransition, gameState],
   );
@@ -561,14 +594,16 @@ export default function App() {
           />
         )}
 
-        {activeView === 'stash' && (
+        {(activeView === 'inventory' || activeView === 'wardrobe') && (
           <StashView
             state={gameState}
             world={GAME_WORLD}
+            mode={activeView === 'wardrobe' ? 'wardrobe' : 'inventory'}
             onEquipClothing={handleEquipClothing}
             onUnequipSlot={handleUnequipSlot}
             onEquipBestSalon={handleEquipBestSalon}
             onUseItem={handleUseItem}
+            onClose={() => setActiveView('location')}
           />
         )}
 
