@@ -379,7 +379,7 @@ export function Sidebar({
             >
               <span className="inline-flex items-center gap-2.5">
                 <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>City Map</span>
+                <span>Travel / Map</span>
               </span>
               {inScene && (
                 <span className="text-[10px] text-[var(--accent-warning)]">Locked</span>

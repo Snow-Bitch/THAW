@@ -226,7 +226,18 @@ export default function App() {
 
   const handleChooseOption = useCallback(
     (choice: SceneChoice) => {
-      commitTransition(chooseSceneOption(gameState, choice, GAME_WORLD));
+      let next = chooseSceneOption(gameState, choice, GAME_WORLD);
+      const openPhone = next.flags.pending_phone_open === true;
+      if (openPhone) {
+        next = {
+          ...next,
+          flags: {...next.flags, pending_phone_open: false},
+        };
+      }
+      commitTransition(next);
+      if (openPhone) {
+        setActiveView('phone');
+      }
       window.scrollTo({top: 0, behavior: 'smooth'});
     },
     [commitTransition, gameState],
@@ -324,7 +335,7 @@ export default function App() {
             : [...next.unlockedLocationIds, 'pizza_job'],
           lastActivity: {
             title: 'Uniform On',
-            body: 'Harbor Slice is on your map. Open Travel and go to work.',
+            body: 'Harbor Slice unlocked. Press Travel · City Map (top bar or sidebar) and select Harbor Slice.',
             changes: next.lastActivity?.changes ?? [],
           },
         };

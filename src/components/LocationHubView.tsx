@@ -50,14 +50,23 @@ export function LocationHubView({
       {/* Top District Breadcrumb & Location Header (Second Skin style) */}
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpenMap}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer transition-colors"
-          >
-            <span>{district?.name ?? 'Downtown'}</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenMap}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer transition-colors"
+            >
+              <span>{district?.name ?? 'Downtown'}</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenMap}
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-[8px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-xs font-semibold cursor-pointer hover:opacity-90"
+            >
+              Travel · City Map
+            </button>
+          </div>
 
           <span className="text-xs text-[var(--text-muted)] tabular-nums">
             Day {state.day} · {timeSlot} · {location.name}
@@ -74,6 +83,22 @@ export function LocationHubView({
             </p>
           </div>
         </div>
+
+        {state.flags.tut_uniform_on === true &&
+          state.flags.mom_text_started !== true &&
+          state.currentLocationId === 'apartment' && (
+          <div className="p-3.5 rounded-[10px] bg-[var(--accent-primary)]/12 border border-[var(--accent-primary)]/40 text-sm text-[var(--text-primary)]">
+            <strong className="text-[var(--accent-primary)]">Next:</strong> open{' '}
+            <button
+              type="button"
+              onClick={onOpenMap}
+              className="font-semibold text-[var(--accent-primary)] underline underline-offset-2 cursor-pointer"
+            >
+              Travel · City Map
+            </button>{' '}
+            and go to <strong>Harbor Slice</strong> for your shift.
+          </div>
+        )}
 
         {/* NPCs Present Here Bar */}
         {npcsHere.length > 0 && (

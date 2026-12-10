@@ -199,7 +199,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ctx.setFlag('tut_uniform_on', true);
               ctx.setFlag('tutorial_day1_done', true);
               ctx.unlockLocation('pizza_job');
-              return 'Red polo, black pants, sneakers. Harbor Slice is on your map—open Travel and head to work. The café stays closed until life gives you a reason.';
+              return 'Red polo, black pants, sneakers. Use City Map (sidebar or the Travel button above) and go to Harbor Slice.';
             },
           },
           {
@@ -453,15 +453,14 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ctx.adjustStat('cash', 45);
               ctx.adjustStat('skill', 1);
               ctx.adjustStat('hygiene', -8);
-              // Day 1 mid-shift: start mom phone thread via Phone UI
+              // Day 1 mid-shift: cutscene → phone UI
               if (
                 ctx.state.day === 1 &&
                 ctx.state.flags.mom_text_started !== true &&
                 ctx.state.timeSlotIndex >= 1
               ) {
-                ctx.setFlag('mom_text_started', true);
-                ctx.triggerMessage('mom_text_1');
-                return 'During the lunch lull your phone buzzes in your apron. Unknown number. Check your Phone when you can.';
+                ctx.setFlag('__startScene', 'scene_midshift_sms');
+                return 'The ticket rail thins. Your phone starts buzzing in the apron pocket.';
               }
               // Nudge if player never opened the thread
               if (

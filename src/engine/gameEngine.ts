@@ -811,6 +811,21 @@ export function performRoomAction(
     customMessage = action.onPerform(ctx);
   }
 
+  // Allow onPerform to queue a cutscene via flag __startScene
+  const queuedScene = draft.flags.__startScene;
+  if (typeof queuedScene === 'string' && world.scenes[queuedScene]) {
+    delete draft.flags.__startScene;
+    const started = startScene(draft, queuedScene, world);
+    if (changes.length > 0) {
+      started.lastActivity = {
+        title: action.label,
+        body: typeof customMessage === 'string' && customMessage ? customMessage : action.subtitle,
+        changes: [...changes, ...(started.lastActivity?.changes ?? [])],
+      };
+    }
+    return started;
+  }
+
   if (action.sceneId && world.scenes[action.sceneId]) {
     const started = startScene(draft, action.sceneId, world);
     if (changes.length > 0 && started.lastActivity) {

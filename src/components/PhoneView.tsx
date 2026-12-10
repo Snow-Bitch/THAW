@@ -18,9 +18,24 @@ export function PhoneView({
   onSendReply,
   onSendCustom,
 }: PhoneViewProps) {
-  const contactIds = Object.keys(world.contacts);
-  const [selectedId, setSelectedId] = useState<string>(contactIds[0] ?? 'moretti');
+  // Only show numbers you have actually heard from (thread exists)
+  const contactIds = Object.keys(state.phone).filter((id) => world.contacts[id]);
+  const preferred =
+    (typeof state.flags.pending_phone_contact === 'string' &&
+    state.phone[state.flags.pending_phone_contact]
+      ? String(state.flags.pending_phone_contact)
+      : null) ??
+    contactIds.find((id) => (state.phone[id]?.unread ?? 0) > 0) ??
+    contactIds[0] ??
+    '';
+  const [selectedId, setSelectedId] = useState<string>(preferred);
   const [draft, setDraft] = useState('');
+
+  useEffect(() => {
+    if (preferred && preferred !== selectedId) {
+      setSelectedId(preferred);
+    }
+  }, [preferred, selectedId]);
 
   useEffect(() => {
     if (selectedId && (state.phone[selectedId]?.unread ?? 0) > 0) {
@@ -46,10 +61,10 @@ export function PhoneView({
         <Smartphone className="w-6 h-6 text-[var(--accent-primary)]" aria-hidden="true" />
         <div>
           <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
-            Burner Phone
+            Phone
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Encrypted threads, summons from Pier 7, and undercover check-ins.
+            Texts only appear after someone messages you.
           </p>
         </div>
       </header>
@@ -57,6 +72,11 @@ export function PhoneView({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 min-h-[520px]">
         {/* Contact List */}
         <div className="md:col-span-4 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
+          {contactIds.length === 0 && (
+            <div className="p-4 text-xs text-[var(--text-muted)] text-center">
+              No conversations yet. When someone texts you, the thread shows up here.
+            </div>
+          )}
           {contactIds.map((cid) => {
             const c = world.contacts[cid];
             const th = state.phone[cid];

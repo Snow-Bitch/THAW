@@ -54,6 +54,42 @@ export const SCENES: Record<string, SceneDefinition> = {
     },
   },
 
+  scene_midshift_sms: {
+    id: 'scene_midshift_sms',
+    title: 'Phone in the Apron',
+    arcId: 'arc_prologue',
+    locationId: 'pizza_job',
+    summary: 'An unknown number texts Andrew mid-shift.',
+    skippable: false,
+    entryBeatId: 'buzz',
+    beats: {
+      buzz: {
+        id: 'buzz',
+        speakerName: 'Narration',
+        locationLabel: 'Harbor Slice · Counter',
+        paragraphs: [
+          'The lunch ticket rail finally thins. Derek is arguing with the oven timer. Grease ticks on the tiles.',
+          'In the pocket of the apron, Andrew’s phone vibrates hard enough to feel through the fabric—unknown number, local prefix.',
+          'Whatever this is, it is not a spam robocall rhythm.',
+        ],
+        onEnter: (ctx) => {
+          ctx.setFlag('mom_text_started', true);
+          ctx.triggerMessage('mom_text_1');
+        },
+        choices: [
+          {
+            id: 'open_phone',
+            label: 'Check your phone',
+            onChoose: (ctx) => {
+              ctx.setFlag('pending_phone_open', true);
+              ctx.setFlag('pending_phone_contact', 'mom');
+            },
+          },
+        ],
+      },
+    },
+  },
+
   scene_cafe_meeting: {
     id: 'scene_cafe_meeting',
     title: 'Corner Table',
