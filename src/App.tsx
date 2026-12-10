@@ -1,20 +1,32 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Menu, Moon, PanelLeftOpen, Sun, X} from 'lucide-react';
+import {MapPin, Menu, Moon, PanelLeftOpen, Smartphone, Sun, X} from 'lucide-react';
 import {PassageView} from './components/PassageView';
+import {PhoneModal} from './components/PhoneModal';
 import {MANUAL_SLOT_IDS, SaveLoadModal} from './components/SaveLoadModal';
 import {type DossierTab, StatusSidebar} from './components/StatusSidebar';
 import {TitleScreen} from './components/TitleScreen';
+import {TravelModal} from './components/TravelModal';
 import {
   applyChoice,
   applyTextInput,
+  canTravel,
   createInitialState,
   deleteLocalSlot,
   equipClothingItem,
+  getAvailableNpcsAtLocation,
+  getAvailableScenesAtLocation,
+  getTotalUnreadMessages,
   listLocalSaveSlots,
   loadFromLocalSlot,
+  markPhoneThreadRead,
   promotePlayerIfEligible,
   renderPassage,
   saveToLocalSlot,
+  sendCustomPhoneMessage,
+  sendPhoneReply,
+  talkToNpc,
+  travelToLocation,
+  triggerLocationScene,
   unequipClothingSlot,
   useInventoryItem,
 } from './engine/engine';
@@ -46,6 +58,8 @@ export default function App() {
   const [dossierTab, setDossierTab] = useState<DossierTab>('status');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [travelOpen, setTravelOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveRefreshKey, setSaveRefreshKey] = useState(0);
 
@@ -120,6 +134,35 @@ export default function App() {
   const renderedPassage = useMemo(
     () => renderPassage(currentPassageObj, playerState, WORLD_CONFIG),
     [currentPassageObj, playerState],
+  );
+
+  const travelAllowed = useMemo(
+    () => canTravel(playerState, STORY_PASSAGES),
+    [playerState],
+  );
+
+  const npcsHere = useMemo(
+    () =>
+      travelAllowed
+        ? getAvailableNpcsAtLocation(
+            playerState,
+            playerState.currentLocationId,
+            WORLD_CONFIG,
+          )
+        : [],
+    [playerState, travelAllowed],
+  );
+
+  const scenesHere = useMemo(
+    () =>
+      travelAllowed
+        ? getAvailableScenesAtLocation(
+            playerState,
+            playerState.currentLocationId,
+            WORLD_CONFIG,
+          )
+        : [],
+    [playerState, travelAllowed],
   );
 
   const handleSelectChoice = useCallback(
@@ -230,7 +273,77 @@ export default function App() {
     setSaveRefreshKey((k) => k + 1);
   }, []);
 
-  // Keyboard shortcuts during gameplay (1-9 choices, Escape for Save/Drawer)
+  const handleMarkPhoneRead = useCallback(
+    (contactId: string) => {
+      const next = markPhoneThreadRead(playerState, contactId);
+      if (next !== playerState) {
+        setPlayerState(next);
+        persistAutosave(next);
+      }
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleSendPhoneReply = useCallback(
+    (contactId: string, replyId: string) => {
+      const next = sendPhoneReply(playerState, contactId, replyId, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleSendCustomPhone = useCallback(
+    (contactId: string, text: string) => {
+      const next = sendCustomPhoneMessage(playerState, contactId, text, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleTravelToLocation = useCallback(
+    (locationId: string) => {
+      if (!canTravel(playerState, STORY_PASSAGES)) return;
+      setUndoStack((prev) => [...prev.slice(-19), playerState]);
+      setRedoStack([]);
+      const next = travelToLocation(playerState, locationId, STORY_PASSAGES, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleTalkToNpc = useCallback(
+    (npcId: string) => {
+      if (!canTravel(playerState, STORY_PASSAGES)) return;
+      setUndoStack((prev) => [...prev.slice(-19), playerState]);
+      setRedoStack([]);
+      const next = talkToNpc(playerState, npcId, STORY_PASSAGES, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleTriggerScene = useCallback(
+    (sceneId: string) => {
+      if (!canTravel(playerState, STORY_PASSAGES)) return;
+      setUndoStack((prev) => [...prev.slice(-19), playerState]);
+      setRedoStack([]);
+      const next = triggerLocationScene(playerState, sceneId, STORY_PASSAGES, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [persistAutosave, playerState],
+  );
+
+  const unreadMessages = getTotalUnreadMessages(playerState);
+
+  // Keyboard shortcuts during gameplay (1-9 choices, Escape for modals)
   useEffect(() => {
     if (phase !== 'playing') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -239,12 +352,14 @@ export default function App() {
 
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (mobileSidebarOpen) setMobileSidebarOpen(false);
+        if (travelOpen) setTravelOpen(false);
+        else if (phoneOpen) setPhoneOpen(false);
+        else if (mobileSidebarOpen) setMobileSidebarOpen(false);
         else setSaveModalOpen((open) => !open);
         return;
       }
 
-      if (saveModalOpen || mobileSidebarOpen) return;
+      if (saveModalOpen || mobileSidebarOpen || phoneOpen || travelOpen) return;
 
       const num = Number(e.key);
       if (num >= 1 && num <= 9) {
@@ -262,8 +377,10 @@ export default function App() {
     handleSelectChoice,
     mobileSidebarOpen,
     phase,
+    phoneOpen,
     renderedPassage.choices,
     saveModalOpen,
+    travelOpen,
   ]);
 
   if (phase === 'title') {
@@ -304,6 +421,7 @@ export default function App() {
             state={playerState}
             world={WORLD_CONFIG}
             theme={theme}
+            inScene={renderedPassage.isInScene}
             activeTab={dossierTab}
             canGoBack={undoStack.length > 0}
             canGoForward={redoStack.length > 0}
@@ -315,13 +433,15 @@ export default function App() {
             onUnequipSlot={handleUnequipSlot}
             onUseItem={handleUseItem}
             onPromoteRank={handlePromoteRank}
+            onOpenTravel={() => setTravelOpen(true)}
+            onOpenPhone={() => setPhoneOpen(true)}
             onOpenSaves={() => setSaveModalOpen(true)}
             onReturnTitle={() => setPhase('title')}
             onToggleTheme={toggleTheme}
           />
         </div>
       ) : (
-        <div className="hidden lg:flex lg:fixed lg:top-4 lg:left-4 lg:z-30">
+        <div className="hidden lg:flex lg:fixed lg:top-4 lg:left-4 lg:z-30 items-center gap-2">
           <button
             type="button"
             onClick={() => setSidebarCollapsed(false)}
@@ -331,6 +451,24 @@ export default function App() {
           >
             <PanelLeftOpen className="w-4 h-4 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
             <span>Menu</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTravelOpen(true)}
+            aria-label={renderedPassage.isInScene ? 'Open City Map (In Scene)' : 'Open City Map'}
+            className="min-h-[38px] px-3 py-1.5 bg-[#F0F0F0] dark:bg-[#1B1B1B] hover:bg-[#E4E4E4] dark:hover:bg-[#282828] border border-[#D0D0D0] dark:border-[#353535] rounded text-xs font-medium inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          >
+            <MapPin className="w-4 h-4 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
+            <span>Travel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhoneOpen(true)}
+            aria-label={unreadMessages > 0 ? `Open Phone (${unreadMessages} unread)` : 'Open Phone'}
+            className="min-h-[38px] px-3 py-1.5 bg-[#F0F0F0] dark:bg-[#1B1B1B] hover:bg-[#E4E4E4] dark:hover:bg-[#282828] border border-[#D0D0D0] dark:border-[#353535] rounded text-xs font-medium inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          >
+            <Smartphone className="w-4 h-4 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
+            <span>{unreadMessages > 0 ? `Phone (${unreadMessages})` : 'Phone'}</span>
           </button>
         </div>
       )}
@@ -357,6 +495,34 @@ export default function App() {
           </span>
           <button
             type="button"
+            onClick={() => setTravelOpen(true)}
+            aria-label={renderedPassage.isInScene ? 'Open City Map (In Scene)' : 'Open City Map'}
+            className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded border border-[#CCCCCC] dark:border-[#3A3A3A] bg-white dark:bg-[#252525] cursor-pointer"
+          >
+            <MapPin
+              className={`w-3.5 h-3.5 ${
+                renderedPassage.isInScene
+                  ? 'text-[#8A5A19] dark:text-[#D4A056]'
+                  : 'text-[#2457B3] dark:text-[#78A6F5]'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhoneOpen(true)}
+            aria-label={unreadMessages > 0 ? `Open Phone (${unreadMessages} unread)` : 'Open Phone'}
+            className="min-h-[34px] px-2.5 inline-flex items-center justify-center gap-1 rounded border border-[#CCCCCC] dark:border-[#3A3A3A] bg-white dark:bg-[#252525] text-xs font-medium cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
+            {unreadMessages > 0 && (
+              <span className="tabular-nums font-semibold text-[#2457B3] dark:text-[#78A6F5]">
+                {unreadMessages}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded border border-[#CCCCCC] dark:border-[#3A3A3A] bg-white dark:bg-[#252525] cursor-pointer"
@@ -375,8 +541,13 @@ export default function App() {
         <PassageView
           passage={renderedPassage}
           lastChanges={playerState.lastChanges}
+          npcsHere={npcsHere}
+          scenesHere={scenesHere}
           onSelectChoice={handleSelectChoice}
           onSubmitTextInput={handleSubmitTextInput}
+          onTalkNpc={handleTalkToNpc}
+          onTriggerScene={handleTriggerScene}
+          onOpenTravel={() => setTravelOpen(true)}
         />
       </main>
 
@@ -401,6 +572,7 @@ export default function App() {
               state={playerState}
               world={WORLD_CONFIG}
               theme={theme}
+              inScene={renderedPassage.isInScene}
               activeTab={dossierTab}
               canGoBack={undoStack.length > 0}
               canGoForward={redoStack.length > 0}
@@ -411,6 +583,14 @@ export default function App() {
               onUnequipSlot={handleUnequipSlot}
               onUseItem={handleUseItem}
               onPromoteRank={handlePromoteRank}
+              onOpenTravel={() => {
+                setMobileSidebarOpen(false);
+                setTravelOpen(true);
+              }}
+              onOpenPhone={() => {
+                setMobileSidebarOpen(false);
+                setPhoneOpen(true);
+              }}
               onOpenSaves={() => {
                 setMobileSidebarOpen(false);
                 setSaveModalOpen(true);
@@ -429,6 +609,25 @@ export default function App() {
           />
         </div>
       )}
+
+      <TravelModal
+        isOpen={travelOpen}
+        inScene={renderedPassage.isInScene}
+        state={playerState}
+        world={WORLD_CONFIG}
+        onClose={() => setTravelOpen(false)}
+        onTravel={handleTravelToLocation}
+      />
+
+      <PhoneModal
+        isOpen={phoneOpen}
+        state={playerState}
+        world={WORLD_CONFIG}
+        onClose={() => setPhoneOpen(false)}
+        onMarkRead={handleMarkPhoneRead}
+        onSendReply={handleSendPhoneReply}
+        onSendCustom={handleSendCustomPhone}
+      />
 
       <SaveLoadModal
         isOpen={saveModalOpen}

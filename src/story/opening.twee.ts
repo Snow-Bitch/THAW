@@ -1,7 +1,8 @@
 export const OPENING_TWEE_SOURCE = `
-:: cafe_waiting [prologue cafe]
+:: cafe_waiting [prologue cafe scene]
 @title: A Corner Table
 @location: Harborview Café · Late Afternoon
+@locationId: cafe
 @onEnter: flags.prologue_started = true
 
 The Harborview Café sits two blocks from the ferry terminal, the kind of place that still prints its specials on a chalkboard and keeps the same chipped mugs year after year. Rain streaks the front windows. You have been nursing the same cup of coffee for twenty minutes.
@@ -108,9 +109,10 @@ In the end you call them the next morning.
 
 [[Continue to the signing -> cafe_papers]]
 
-:: one_week_later [prologue aftermath]
+:: one_week_later [prologue aftermath scene]
 @title: One Week Later
 @location: Your Apartment · Evening
+@locationId: apartment
 @onEnter: flags.parent_vanished = true
 
 Seven days pass.
@@ -129,9 +131,10 @@ An address in the Lower Harbor is written beneath it in the same careful hand.
 
 [[Go to the address -> opening_note]]
 
-:: opening_note [prologue harbor]
+:: opening_note [prologue harbor scene]
 @title: The Promissory Note
 @location: Moretti's Backroom · Lower Harbor
+@locationId: harbor_office
 @image: /src/assets/images/velvet_ledger_title_bg_1796929151339.jpg
 @onEnter: flags.met_moretti = true; debt = 48500; addItem("promissory_note")
 
@@ -172,12 +175,13 @@ He closes the portfolio with a soft, final click. “Miss a payment and the arra
 
 Your Satchel now holds your cover credentials, and the Locker Room kit has been added to your Wardrobe.
 
-[[Take the service keycard and slip into the alley toward The Velvet Ledger -> dressing_room | | setRank("bartender"); advanceShift()]]
+[[Take the service keycard and slip into the alley toward The Velvet Ledger -> dressing_room | | setRank("bartender"); unlockLocation("velvet_ledger"); unlockLocation("canal_arcade"); advanceShift()]]
 
-:: dressing_room [casino locker_room]
+:: dressing_room [casino locker_room hub]
 @title: The Staff Locker Room
 @location: Service Corridor · The Velvet Ledger
-@onEnter: flags.entered_salon = true
+@locationId: velvet_ledger
+@onEnter: flags.entered_salon = true; unlockLocation("velvet_ledger"); unlockLocation("canal_arcade"); triggerText("moretti_prep_ping")
 
 Behind the brass-bound delivery door, the air smells of cedarwood polish, bergamot soap, and faint cigar smoke drifting from the main room above. Narrow vanity mirrors line the brick corridor beside a row of numbered lockers.
 
@@ -265,4 +269,217 @@ Matron Vane does not waste words. She slides a Bordeaux velvet ribbon across the
 Your shift payout rises to $1,100 per shift, and the Bordeaux Velvet Ribbon is now available in your Wardrobe.
 
 [[Return to the Service Corridor to prepare for your next shift -> dressing_room | | willpower += 5]]
+
+:: loc_apartment [apartment hub]
+@title: Your Apartment
+@location: Lower Harbor · Studio 4B
+@locationId: apartment
+
+Thin morning light filters through the slatted blinds onto mismatched furniture and an unmade narrow bed. Outside, seagulls wheel over slick slate rooftops and harbor fog curls past the fire escape.
+
+<<if hasItem("parent_ferry_stub")>>
+Pinned beside the mirror is the damp Pier 4 ferry ticket—evidence that your parent stayed in town long enough to cash the lender’s draft before boarding the coastal boat.
+<<else>>
+A framed vanity mirror leans against the radiator beside a stack of unpaid utility envelopes.
+<</if>>
+
+You can drop the Valerie Mercer posture here, brew bitter stove-top coffee, or catch up on rest before your next evening rotation.
+
+[[Sleep until the next shift and steady your nerves -> loc_apartment | | advanceShift(); willpower += 10; heat -= 8; suspicion -= 2]]
+[[Brew black coffee and review your cover notes -> loc_apartment | | skill += 2; willpower += 3]]
+
+:: loc_cafe [cafe hub]
+@title: Harborview Café
+@location: Harborfront · Ferry Row
+@locationId: cafe
+
+Rain beads along the front glass while the old espresso brass hisses behind the counter. Two blocks down, ferry horns echo across the water whenever a boat clears the breakwater.
+
+<<if shift == "Late Night">>
+Only the night janitor’s porch bulb burns above the awning; the chairs are stacked upside down on the tables until morning.
+<<else>>
+Warm steam drifts across the chipped marble counter, carrying snippets of dockside gossip alongside roasted chicory.
+<</if>>
+
+[[Order a mug of black coffee and watch the street -> loc_cafe | shift != "Late Night" | willpower += 4; suspicion -= 2; heat -= 3]]
+[[Study the ferry schedule board by the payphone -> loc_cafe | | skill += 2]]
+
+:: loc_harbor_office [harbor_office hub]
+@title: Moretti’s Backroom
+@location: Lower Harbor · Pier 7
+@locationId: harbor_office
+
+Behind the frosted freight office door, ledger books lie open beside brass scales and a damp ashtray. The balance inked under your name still reads {{debt | currency}}.
+
+<<if shift == "Morning">>
+The outer shutters are padlocked until midday; only a mail slot slits the painted steel door.
+<<else>>
+Yellow desk light spills over shipping manifests and the folded copy of your co-signed promissory note.
+<</if>>
+
+[[Check the posted repayment terms on the corkboard -> loc_harbor_office | | willpower += 1]]
+
+:: loc_canal_arcade [canal_arcade hub]
+@title: Maison Céleste
+@location: Canal Arcade · Haberdashery
+@locationId: canal_arcade
+
+Velvet mannequins behind curved plate glass wear bias-cut silk and understated pearls designed for Canal Street’s late-night clientele. The shop bell chimes softly over oiled hardwood floors.
+
+<<if shift == "Late Night">>
+Heavy iron grilles lock across the glass arcade at midnight, though lamplight still glints off the mannequin collars inside.
+<<else>>
+Bolts of ivory satin, matte crepe, and boxed hosiery line the walnut shelving from floor to ceiling.
+<</if>>
+
+[[Browse the tailoring catalog and practice silk drape etiquette -> loc_canal_arcade | shift != "Late Night" | femininity += 3; skill += 2]]
+
+:: talk_clara [cafe npc scene]
+@title: Clara Lin — Counter Conversation
+@location: Harborview Café · Espresso Bar
+@locationId: cafe
+
+Clara wipes a porcelain saucer dry with crisp, practiced flicks of her linen towel before leaning one elbow near the register.
+
+"Back again?" she asks, lowering her voice under the rattle of the steam wand. "You look steadier than you did the afternoon you met that coat-and-raincoat ghost in the corner booth."
+
+[[Ask if she noticed anything about your parent that afternoon -> talk_clara | !flags.asked_clara_parent | skill += 3; flags.asked_clara_parent = true]]
+<<if flags.asked_clara_parent == true>>
+Clara glances toward the misty window. "Only that they paid in crisp hundred-dollar bills from a folded grey envelope before walking out toward Pier 4—not the ferry counter, the side pier."
+<</if>>
+[[Ask which Canal Street regulars stop by before evening shifts -> talk_clara | | suspicion -= 2; skill += 2]]
+[[Thank Clara and step back from the counter -> loc_cafe]]
+
+:: talk_moretti [harbor_office npc scene]
+@title: Vincent Moretti — Backroom Accounting
+@location: Moretti's Backroom · Pier 7
+@locationId: harbor_office
+
+Moretti doesn't look up from his column of figures until the heavy brass latch clicks behind you. He unscrews his silver fountain pen and rests it beside the blotter.
+
+"Time is interest," he says evenly. "If you walked all the way down to Pier 7, you either brought numbers from Vane's floor or you're asking how wide the leash runs."
+
+[[Hand over the torn bar-tab cipher from the upstairs alcove -> loc_harbor_office | hasItem("vault_ledger_scrap") | removeItem("vault_ledger_scrap"); debt -= 750; suspicion -= 4; flags.delivered_alcove_intel = true]]
+[[Ask how long Vane has controlled the Canal Street ledger -> talk_moretti | | skill += 2; willpower += 2]]
+[[Report that your cover at The Velvet Ledger is holding -> loc_harbor_office | | suspicion -= 2]]
+
+:: talk_vane [velvet_ledger npc scene]
+@title: Matron Helena Vane — Floor Check
+@location: The Velvet Ledger · Curtain Threshold
+@locationId: velvet_ledger
+
+Helena Vane holds a silver fountain clipboard tucked neatly against her forearm. Even off the main floor, her voice stays cool and measured.
+
+<<if presentation >= 24>>
+She glances over your collar, cuffs, and stance with quiet efficiency. "Clean lines tonight, Valerie. Keep your wrists relaxed when setting stemware and remember who pays for privacy."
+<<else>>
+Her gaze sharpens immediately at your street clothes. "This is a staff corridor, Miss Mercer, not a dockside boardinghouse. Do not set a single heel beyond this curtain until your kit meets salon standards."
+<</if>>
+
+[[Ask about expectations for moving up to Floor Server -> talk_vane | | skill += 2; heat += 2]]
+[[Give a composed nod and step back to the locker corridor -> dressing_room | | suspicion -= 2; willpower += 2]]
+
+:: talk_nadia [velvet_ledger npc scene]
+@title: Nadia Novak — Locker-Room Tip
+@location: Service Corridor · The Velvet Ledger
+@locationId: velvet_ledger
+
+Nadia leans against the edge of the gilt mirror, adjusting an emerald cufflink while watching the hallway door in the reflection.
+
+"Matron Vane spots stiff shoulders faster than short pours," Nadia murmurs, tossing you a spare linen bar towel. "Breathe from your ribs, let the skirt shorten your stride instead of fighting it, and never look twice at the private booth tags."
+
+[[Ask Nadia to coach your posture and glass balance -> dressing_room | | femininity += 3; skill += 3; heat += 2]]
+[[Ask how long she has dealt at The Velvet Ledger -> talk_nadia | | skill += 2; willpower += 2]]
+[[Thank Nadia and return to your locker -> dressing_room]]
+
+:: talk_celeste [canal_arcade npc scene]
+@title: Madame Céleste — Tailor's Desk
+@location: Maison Céleste · Canal Arcade
+@locationId: canal_arcade
+
+Madame Céleste peers over silver half-moon spectacles as you step onto the Persian fitting runner, a linen measuring tape already draped across her collar.
+
+"You carry yourself like someone learning silk for the first time," she observes softly, smoothing a crease near your shoulder. "Waiters at Vane’s house last six months if they stiffen up, or six years if the fabric moves with them."
+
+[[Ask her for pointers on poise and evening salon presentation -> loc_canal_arcade | | femininity += 4; skill += 2; heat += 2]]
+[[Thank Céleste and browse the arcade floor -> loc_canal_arcade]]
+
+:: scene_apt_envelope [apartment scene]
+@title: A Damp Envelope Under the Door
+@location: Your Apartment · Threshold
+@locationId: apartment
+
+The brass key sticks slightly in the deadbolt. When the door swings inward, your boot brushes a folded manila slip wedged beneath the cracked linoleum threshold.
+
+Inside isn’t a bill—it’s an uncollected forwarding envelope from the harbor post, stamped "Return to Sender." Wedged inside the torn crease is a Pier 4 coastal ferry ticket stub punched two hours after you signed Moretti’s loan paper, along with an ink-smudged baggage claim number.
+
+They hadn't gone to an oncology clinic at all. They booked passage out before the ink dried.
+
+[[Pocket the ferry stub and steady your breathing -> loc_apartment | | addItem("parent_ferry_stub"); willpower += 4; skill += 3]]
+
+:: scene_apt_mirror [apartment scene]
+@title: Quiet Mirror Practice
+@location: Your Apartment · Studio Vanity
+@locationId: apartment
+
+With the blinds drawn against the harbor drizzle, nobody is watching your hands shake or timing your pours. You stand before the tilted dresser glass and practice keeping your chin level, wrists relaxed, and tone even.
+
+An hour slips by before the canal fog thickens outside.
+
+[[Finish rehearsing and note the improvement -> loc_apartment | | femininity += 4; willpower += 2; advanceShift()]]
+
+:: scene_cafe_return [cafe scene]
+@title: The Empty Corner Booth
+@location: Harborview Café · Corner Window
+@locationId: cafe
+
+The chalkboard specials haven't changed since the afternoon you co-signed your life away, and nobody is sitting at the corner table by the rain-streaked glass.
+
+Watching the booth from the doorway hits differently now that you carry Valerie Mercer’s municipal card in your pocket. Across the counter, two harbor clerks trade folded receipts with a runner wearing Pier 7 wool—proof that Moretti’s eyes reach clear across the waterfront.
+
+[[Take a quiet seat and keep your head down -> loc_cafe | | skill += 3; heat += 2]]
+
+:: scene_cafe_whispers [cafe scene]
+@title: Dockside Crates
+@location: Harborview Café · Back Booth
+@locationId: cafe
+
+Over the clatter of stoneware plates, two stevedores near the coal stove lower their voices just enough to make you listen closer.
+
+They mention a midnight barge docking behind Canal Street twice a week—unmarked cases stamped with a crescent seal straight into Matron Vane's cellar lift.
+
+[[Memorize the barge schedule and return to the counter -> loc_cafe | | skill += 4; suspicion -= 2; flags.heard_barge_rumor = true]]
+
+:: scene_harbor_audit [harbor_office scene]
+@title: First Shift Margin
+@location: Moretti's Backroom · Desk Audit
+@locationId: harbor_office
+
+Moretti slides an amber glass aside and checks his pocket watch as you step across the oilcloth rug.
+
+"First shift cleared without Vane calling Pier 7," he notes, making a crisp ink tick beside your account line. "Keep your poise above suspicion and your ears near the private booths. Here—consider this an advance credit against tonight's interest."
+
+[[Take the small concession and step back out -> loc_harbor_office | | willpower += 3; debt -= 200]]
+
+:: scene_salon_afterhours [velvet_ledger scene]
+@title: Late-Night Alley Delivery
+@location: Service Corridor · The Velvet Ledger
+@locationId: velvet_ledger
+
+A cold draft rolls down the brick stairs as a hooded porter props open the brass delivery door with a cedar crate. You flatten against the row of lockers, smoothing your cuffs before he spots your wrist tag.
+
+As he passes under the sconce, you catch sight of the crescent wax stamp on the crate lid—matching the rumor along the waterfront—before the service door thuds shut.
+
+[[Slip quietly back to the locker mirrors -> dressing_room | | skill += 4; suspicion -= 2; heat += 3]]
+
+:: scene_arcade_fitting [canal_arcade scene]
+@title: Private Silk Fitting
+@location: Maison Céleste · Fitting Alcove
+@locationId: canal_arcade
+
+Behind a pleated velvet drape, Madame Céleste lifts a cedar hatbox tied with champagne ribbon from her back shelf. Inside rests a sheer mulberry headscarf folded cleanly between tissue leaves.
+
+"From Moretti’s account—paid in advance for Valerie Mercer," she says softly, draping the silk once across your hair to show how cleanly it softens the brow under amber salon lamps. "Wear it when you want fewer eyes counting lines at the rail."
+
+[[Accept the silk headscarf for your Wardrobe -> loc_canal_arcade | | unlockCloth("silk_headscarf"); femininity += 4]]
 `;

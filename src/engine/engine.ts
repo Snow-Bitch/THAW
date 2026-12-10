@@ -10,6 +10,8 @@ import type {
   Choice,
   ClothingSlot,
   ContentBlock,
+  LocationSceneDefinition,
+  NpcDefinition,
   Passage,
   PlayerState,
   RenderedChoice,
@@ -21,12 +23,64 @@ import type {
 export const SAVE_STORAGE_PREFIX = 'velvet_ledger_save_';
 export const SAVE_VERSION = 1;
 
+export function isPassageInScene(passage: Passage | undefined): boolean {
+  if (!passage) return true;
+  if (passage.mode === 'hub') return false;
+  if (passage.mode === 'scene') return true;
+  if (passage.tags.includes('hub')) return false;
+  return true;
+}
+
+export function canTravel(
+  state: PlayerState,
+  passages: Record<string, Passage>,
+): boolean {
+  return !isPassageInScene(passages[state.currentPassageId]);
+}
+
+function resolveLocationIdForPassage(
+  passage: Passage | undefined,
+  world: WorldConfig,
+  fallbackLocationId: string,
+): string {
+  if (!passage) return fallbackLocationId;
+  if (passage.locationId && world.locations?.[passage.locationId]) {
+    return passage.locationId;
+  }
+  const hubMatch = Object.values(world.locations ?? {}).find(
+    (loc) => loc.hubPassageId === passage.id,
+  );
+  if (hubMatch) return hubMatch.id;
+  return fallbackLocationId;
+}
+
 export function createInitialState(
   world: WorldConfig,
   passages: Record<string, Passage>,
 ): PlayerState {
+  const initialPhone: PlayerState['phone'] = {};
+  if (world.initialPhone) {
+    for (const [k, v] of Object.entries(world.initialPhone)) {
+      initialPhone[k] = {
+        unread: v.unread,
+        messages: [...v.messages],
+        pendingReplies: [...v.pendingReplies],
+      };
+    }
+  }
+
+  const startPassage = passages[world.startPassageId];
+  const initialLocationId = resolveLocationIdForPassage(
+    startPassage,
+    world,
+    world.initialLocationId,
+  );
+
   const baseState: PlayerState = {
     currentPassageId: world.startPassageId,
+    currentLocationId: initialLocationId,
+    unlockedLocations: [...(world.initialUnlockedLocations ?? [])],
+    triggeredScenes: [],
     history: [world.startPassageId],
     visitedCounts: {[world.startPassageId]: 1},
     stats: {...world.initialStats},
@@ -38,10 +92,12 @@ export function createInitialState(
     wardrobeOwned: [...world.initialWardrobe],
     inventory: {...world.initialInventory},
     flags: {...world.initialFlags},
+    phone: initialPhone,
+    sentPhoneReplies: [],
+    triggeredPhoneMessages: [],
     lastChanges: [],
   };
 
-  const startPassage = passages[world.startPassageId];
   if (startPassage?.onEnter) {
     const {nextState} = executeEffects(startPassage.onEnter, baseState, world);
     return nextState;
@@ -106,12 +162,52 @@ export function renderPassage(
     id: passage.id,
     title: interpolateText(passage.title, state, world),
     location: passage.location ? interpolateText(passage.location, state, world) : undefined,
+    locationId: resolveLocationIdForPassage(passage, world, state.currentLocationId),
+    isInScene: isPassageInScene(passage),
     sceneImage: passage.sceneImage,
     tags: passage.tags,
     paragraphs,
     choices,
     inputPrompt: passage.inputPrompt,
   };
+}
+
+function transitionToPassage(
+  state: PlayerState,
+  targetPassageId: string,
+  passages: Record<string, Passage>,
+  world: WorldConfig,
+  initialChanges: string[] = [],
+  overrideLocationId?: string,
+): PlayerState {
+  const targetId = passages[targetPassageId] ? targetPassageId : state.currentPassageId;
+  const targetPassage = passages[targetId];
+  const visitCount = (state.visitedCounts[targetId] ?? 0) + 1;
+  const resolvedLocationId =
+    overrideLocationId ??
+    resolveLocationIdForPassage(targetPassage, world, state.currentLocationId);
+
+  let working: PlayerState = {
+    ...state,
+    currentPassageId: targetId,
+    currentLocationId: resolvedLocationId,
+    history: [...state.history, targetId],
+    visitedCounts: {
+      ...state.visitedCounts,
+      [targetId]: visitCount,
+    },
+  };
+
+  const allChanges = [...initialChanges];
+
+  if (targetPassage?.onEnter) {
+    const afterEnter = executeEffects(targetPassage.onEnter, working, world);
+    working = afterEnter.nextState;
+    allChanges.push(...afterEnter.changes);
+  }
+
+  working.lastChanges = allChanges;
+  return working;
 }
 
 export function applyChoice(
@@ -124,41 +220,14 @@ export function applyChoice(
     return state;
   }
 
-  const allChanges: string[] = [];
-
-  // 1. Execute choice effects
   const afterChoice = executeEffects(choice.effects, state, world);
-  allChanges.push(...afterChoice.changes);
-
-  let working: PlayerState = afterChoice.nextState;
-
-  // 2. Move to target passage
-  const targetId = passages[choice.targetPassageId]
-    ? choice.targetPassageId
-    : state.currentPassageId;
-
-  const visitCount = (working.visitedCounts[targetId] ?? 0) + 1;
-  working = {
-    ...working,
-    currentPassageId: targetId,
-    history: [...working.history, targetId],
-    visitedCounts: {
-      ...working.visitedCounts,
-      [targetId]: visitCount,
-    },
-  };
-
-  // 3. Execute target passage's onEnter hook
-  const targetPassage = passages[targetId];
-  if (targetPassage?.onEnter) {
-    const afterEnter = executeEffects(targetPassage.onEnter, working, world);
-    working = afterEnter.nextState;
-    allChanges.push(...afterEnter.changes);
-  }
-
-  // 4. Auto-check rank promotion if flagged or eligible? Let's keep promotions explicit via promoteIfEligible() or manual promote button, so narrative beats stay tight.
-  working.lastChanges = allChanges;
-  return working;
+  return transitionToPassage(
+    afterChoice.nextState,
+    choice.targetPassageId,
+    passages,
+    world,
+    afterChoice.changes,
+  );
 }
 
 /**
@@ -191,38 +260,21 @@ export function applyTextInput(
     return state; // ignore empty submissions
   }
 
-  let working: PlayerState = {
+  const working: PlayerState = {
     ...state,
     flags: {
       ...state.flags,
       [field]: normalized,
     },
-    lastChanges: [`Name set to ${normalized}`],
   };
 
-  const targetId = passages[nextPassageId] ? nextPassageId : state.currentPassageId;
-  const visitCount = (working.visitedCounts[targetId] ?? 0) + 1;
-
-  working = {
-    ...working,
-    currentPassageId: targetId,
-    history: [...working.history, targetId],
-    visitedCounts: {
-      ...working.visitedCounts,
-      [targetId]: visitCount,
-    },
-  };
-
-  const targetPassage = passages[targetId];
-  if (targetPassage?.onEnter) {
-    const afterEnter = executeEffects(targetPassage.onEnter, working, world);
-    working = {
-      ...afterEnter.nextState,
-      lastChanges: [...(working.lastChanges || []), ...afterEnter.changes],
-    };
-  }
-
-  return working;
+  return transitionToPassage(
+    working,
+    nextPassageId,
+    passages,
+    world,
+    [`Name set to ${normalized}`],
+  );
 }
 
 export function equipClothingItem(
@@ -317,6 +369,312 @@ export function promotePlayerIfEligible(
   };
 }
 
+// --- Travel, Location Scenes & NPC Dialogue System ---
+
+export interface AvailableNpc {
+  npc: NpcDefinition;
+  statusText?: string;
+}
+
+export function getAvailableNpcsAtLocation(
+  state: PlayerState,
+  locationId: string,
+  world: WorldConfig,
+): AvailableNpc[] {
+  const result: AvailableNpc[] = [];
+  for (const npc of Object.values(world.npcs ?? {})) {
+    for (const rule of npc.presence) {
+      if (!rule.condition || evaluateCondition(rule.condition, state, world)) {
+        if (rule.locationId === locationId) {
+          result.push({npc, statusText: rule.statusText});
+        }
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+export function getAvailableScenesAtLocation(
+  state: PlayerState,
+  locationId: string,
+  world: WorldConfig,
+  includeAuto = false,
+): LocationSceneDefinition[] {
+  const triggered = state.triggeredScenes ?? [];
+  return Object.values(world.locationScenes ?? {})
+    .filter((scene) => {
+      if (scene.locationId !== locationId) return false;
+      if (!includeAuto && scene.autoTrigger) return false;
+      if (scene.once && triggered.includes(scene.id)) return false;
+      return evaluateCondition(scene.condition, state, world);
+    })
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+}
+
+export function travelToLocation(
+  state: PlayerState,
+  targetLocationId: string,
+  passages: Record<string, Passage>,
+  world: WorldConfig,
+): PlayerState {
+  // Enforce: you can only travel when not currently in a scene
+  if (!canTravel(state, passages)) {
+    return state;
+  }
+
+  const dest = world.locations?.[targetLocationId];
+  if (!dest) return state;
+  if (!(state.unlockedLocations ?? []).includes(targetLocationId)) return state;
+  if (state.currentLocationId === targetLocationId) return state;
+
+  const arrivedState: PlayerState = {
+    ...state,
+    currentLocationId: targetLocationId,
+  };
+
+  // Check if an auto-trigger scene fires upon arriving at this location
+  const triggered = arrivedState.triggeredScenes ?? [];
+  const autoScenes = Object.values(world.locationScenes ?? {})
+    .filter(
+      (scene) =>
+        scene.locationId === targetLocationId &&
+        Boolean(scene.autoTrigger) &&
+        !(scene.once && triggered.includes(scene.id)) &&
+        evaluateCondition(scene.condition, arrivedState, world),
+    )
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+
+  const autoScene = autoScenes[0];
+  if (autoScene && passages[autoScene.targetPassageId]) {
+    const withSceneFlag: PlayerState = {
+      ...arrivedState,
+      triggeredScenes:
+        autoScene.once && !triggered.includes(autoScene.id)
+          ? [...triggered, autoScene.id]
+          : triggered,
+    };
+    return transitionToPassage(
+      withSceneFlag,
+      autoScene.targetPassageId,
+      passages,
+      world,
+      [`Arrived at ${dest.name}`, `Scene: ${autoScene.title}`],
+      targetLocationId,
+    );
+  }
+
+  return transitionToPassage(
+    arrivedState,
+    dest.hubPassageId,
+    passages,
+    world,
+    [`Travelled to ${dest.name}`],
+    targetLocationId,
+  );
+}
+
+export function triggerLocationScene(
+  state: PlayerState,
+  sceneId: string,
+  passages: Record<string, Passage>,
+  world: WorldConfig,
+): PlayerState {
+  if (!canTravel(state, passages)) {
+    return state;
+  }
+  const scene = world.locationScenes?.[sceneId];
+  if (!scene || scene.locationId !== state.currentLocationId) return state;
+  if (!passages[scene.targetPassageId]) return state;
+
+  const triggered = state.triggeredScenes ?? [];
+  if (scene.once && triggered.includes(scene.id)) return state;
+  if (!evaluateCondition(scene.condition, state, world)) return state;
+
+  const updated: PlayerState = {
+    ...state,
+    triggeredScenes:
+      scene.once && !triggered.includes(scene.id)
+        ? [...triggered, scene.id]
+        : triggered,
+  };
+
+  return transitionToPassage(
+    updated,
+    scene.targetPassageId,
+    passages,
+    world,
+    [`Scene: ${scene.title}`],
+    scene.locationId,
+  );
+}
+
+export function talkToNpc(
+  state: PlayerState,
+  npcId: string,
+  passages: Record<string, Passage>,
+  world: WorldConfig,
+): PlayerState {
+  if (!canTravel(state, passages)) {
+    return state;
+  }
+  const present = getAvailableNpcsAtLocation(state, state.currentLocationId, world);
+  const match = present.find((entry) => entry.npc.id === npcId);
+  if (!match || !passages[match.npc.talkPassageId]) return state;
+
+  return transitionToPassage(
+    state,
+    match.npc.talkPassageId,
+    passages,
+    world,
+    [`Speaking with ${match.npc.name}`],
+    state.currentLocationId,
+  );
+}
+
+// --- Phone Messaging System ---
+
+export function getTotalUnreadMessages(state: PlayerState): number {
+  return Object.values(state.phone ?? {}).reduce(
+    (sum, thread) => sum + (thread?.unread ?? 0),
+    0,
+  );
+}
+
+export function markPhoneThreadRead(
+  state: PlayerState,
+  contactId: string,
+): PlayerState {
+  const thread = state.phone?.[contactId];
+  if (!thread || thread.unread === 0) return state;
+  return {
+    ...state,
+    phone: {
+      ...state.phone,
+      [contactId]: {
+        ...thread,
+        unread: 0,
+      },
+    },
+  };
+}
+
+export function sendPhoneReply(
+  state: PlayerState,
+  contactId: string,
+  replyId: string,
+  world: WorldConfig,
+): PlayerState {
+  const thread = state.phone?.[contactId];
+  const reply = world.phoneReplies?.[replyId];
+  if (!thread || !reply || !thread.pendingReplies.includes(replyId)) {
+    return state;
+  }
+  if (!evaluateCondition(reply.condition, state, world)) {
+    return state;
+  }
+
+  const timestamp = `Day ${state.day} · ${state.shift}`;
+  const updatedMessages = [
+    ...thread.messages,
+    {
+      id: `reply_${replyId}_${thread.messages.length}`,
+      sender: 'player' as const,
+      text: interpolateText(reply.text, state, world),
+      timestamp,
+    },
+  ];
+
+  let working: PlayerState = {
+    ...state,
+    phone: {
+      ...state.phone,
+      [contactId]: {
+        unread: 0,
+        messages: updatedMessages,
+        pendingReplies: [],
+      },
+    },
+    sentPhoneReplies: [...(state.sentPhoneReplies ?? []), replyId],
+  };
+
+  let changes: string[] = [`Sent message to ${world.contacts?.[contactId]?.name ?? contactId}`];
+
+  if (reply.effects) {
+    const res = executeEffects(reply.effects, working, world);
+    working = res.nextState;
+    changes = [...changes, ...res.changes];
+  }
+
+  if (reply.npcFollowUp) {
+    const latestThread = working.phone[contactId] ?? {
+      unread: 0,
+      messages: [],
+      pendingReplies: [],
+    };
+    working = {
+      ...working,
+      phone: {
+        ...working.phone,
+        [contactId]: {
+          ...latestThread,
+          messages: [
+            ...latestThread.messages,
+            {
+              id: `followup_${replyId}_${latestThread.messages.length}`,
+              sender: 'npc',
+              text: interpolateText(reply.npcFollowUp, working, world),
+              timestamp: `Day ${working.day} · ${working.shift}`,
+            },
+          ],
+        },
+      },
+    };
+  }
+
+  return {
+    ...working,
+    lastChanges: changes,
+  };
+}
+
+export function sendCustomPhoneMessage(
+  state: PlayerState,
+  contactId: string,
+  rawText: string,
+  world: WorldConfig,
+): PlayerState {
+  const trimmed = rawText.trim();
+  if (!trimmed || !world.contacts?.[contactId]) return state;
+
+  const existing = state.phone?.[contactId] ?? {
+    unread: 0,
+    messages: [],
+    pendingReplies: [],
+  };
+
+  return {
+    ...state,
+    phone: {
+      ...state.phone,
+      [contactId]: {
+        ...existing,
+        unread: 0,
+        messages: [
+          ...existing.messages,
+          {
+            id: `custom_player_${Date.now()}_${existing.messages.length}`,
+            sender: 'player',
+            text: trimmed,
+            timestamp: `Day ${state.day} · ${state.shift}`,
+          },
+        ],
+      },
+    },
+    lastChanges: [`Sent message to ${world.contacts[contactId].name}`],
+  };
+}
+
 // --- Save / Load Serialization & LocalStorage ---
 
 export function buildSavePayload(
@@ -358,6 +716,19 @@ export function deserializeSave(rawJson: string): SaveSlotData | null {
     ) {
       return null;
     }
+    // Backwards-compatible defaults for saves created before phone / location systems
+    parsed.state.phone = parsed.state.phone ?? {};
+    parsed.state.sentPhoneReplies = parsed.state.sentPhoneReplies ?? [];
+    parsed.state.triggeredPhoneMessages = parsed.state.triggeredPhoneMessages ?? [];
+    parsed.state.currentLocationId = parsed.state.currentLocationId ?? 'velvet_ledger';
+    parsed.state.unlockedLocations = parsed.state.unlockedLocations ?? [
+      'apartment',
+      'cafe',
+      'harbor_office',
+      'velvet_ledger',
+      'canal_arcade',
+    ];
+    parsed.state.triggeredScenes = parsed.state.triggeredScenes ?? [];
     return parsed;
   } catch {
     return null;

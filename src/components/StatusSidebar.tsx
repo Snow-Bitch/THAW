@@ -6,10 +6,14 @@ import {
   Bookmark,
   Check,
   Home,
+  Lock,
+  MapPin,
   Moon,
   PanelLeftClose,
+  Smartphone,
   Sun,
 } from 'lucide-react';
+import {getTotalUnreadMessages} from '../engine/engine';
 import {computeEffectiveMetrics, getNextEligibleRank} from '../engine/evaluator';
 import type {ClothingSlot, PlayerState, WorldConfig} from '../engine/types';
 
@@ -19,6 +23,7 @@ interface StatusSidebarProps {
   state: PlayerState;
   world: WorldConfig;
   theme: 'light' | 'dark';
+  inScene: boolean;
   activeTab: DossierTab;
   canGoBack: boolean;
   canGoForward: boolean;
@@ -30,6 +35,8 @@ interface StatusSidebarProps {
   onUnequipSlot: (slot: ClothingSlot) => void;
   onUseItem: (itemId: string) => void;
   onPromoteRank: () => void;
+  onOpenTravel: () => void;
+  onOpenPhone: () => void;
   onOpenSaves: () => void;
   onReturnTitle: () => void;
   onToggleTheme: () => void;
@@ -70,6 +77,7 @@ export function StatusSidebar({
   state,
   world,
   theme,
+  inScene,
   activeTab,
   canGoBack,
   canGoForward,
@@ -81,6 +89,8 @@ export function StatusSidebar({
   onUnequipSlot,
   onUseItem,
   onPromoteRank,
+  onOpenTravel,
+  onOpenPhone,
   onOpenSaves,
   onReturnTitle,
   onToggleTheme,
@@ -88,6 +98,9 @@ export function StatusSidebar({
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const metrics = computeEffectiveMetrics(state, world);
   const nextEligibleRankId = getNextEligibleRank(state, world);
+  const unreadTotal = getTotalUnreadMessages(state);
+  const currentLocationName =
+    world.locations?.[state.currentLocationId]?.name ?? 'Lower Harbor';
 
   const orderedRanks = Object.values(world.ranks).sort((a, b) => a.order - b.order);
   const currentRankIdx = orderedRanks.findIndex((r) => r.id === state.rank);
@@ -151,6 +164,9 @@ export function StatusSidebar({
         </h2>
         <p className="mt-1 text-xs text-[#5E5E5E] dark:text-[#A3A3A3] tabular-nums">
           Day {state.day} · {state.shift} · {metrics.rankDef.title}
+        </p>
+        <p className="mt-0.5 text-xs text-[#2457B3] dark:text-[#78A6F5] truncate">
+          {currentLocationName}
         </p>
 
         <div className="mt-3 pt-3 border-t border-[#E0E0E0] dark:border-[#2B2B2B] flex items-baseline justify-between gap-2">
@@ -511,6 +527,45 @@ export function StatusSidebar({
         aria-label="Story Controls"
         className="p-3 border-t border-[#DCDCDC] dark:border-[#2E2E2E] space-y-1.5 shrink-0"
       >
+        <button
+          type="button"
+          onClick={onOpenTravel}
+          aria-label={inScene ? 'Open City Map (In Scene)' : 'Open City Map'}
+          className="w-full min-h-[36px] px-3 py-1.5 bg-white dark:bg-[#252525] hover:bg-[#E7E7E7] dark:hover:bg-[#313131] border border-[#CCCCCC] dark:border-[#3A3A3A] rounded text-xs font-medium flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2">
+            <MapPin className="w-3.5 h-3.5 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
+            <span>Travel</span>
+          </span>
+          {inScene ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-[#8A5A19] dark:text-[#D4A056]">
+              <Lock className="w-3 h-3" aria-hidden="true" />
+              <span>In Scene</span>
+            </span>
+          ) : (
+            <span className="text-[11px] text-[#2457B3] dark:text-[#78A6F5]">
+              Open
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenPhone}
+          aria-label={unreadTotal > 0 ? `Open Phone (${unreadTotal} unread)` : 'Open Phone'}
+          className="w-full min-h-[36px] px-3 py-1.5 bg-white dark:bg-[#252525] hover:bg-[#E7E7E7] dark:hover:bg-[#313131] border border-[#CCCCCC] dark:border-[#3A3A3A] rounded text-xs font-medium flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Smartphone className="w-3.5 h-3.5 text-[#2457B3] dark:text-[#78A6F5]" aria-hidden="true" />
+            <span>Phone</span>
+          </span>
+          {unreadTotal > 0 && (
+            <span className="text-[11px] font-semibold text-[#2457B3] dark:text-[#78A6F5] tabular-nums">
+              {unreadTotal} unread
+            </span>
+          )}
+        </button>
+
         <button
           type="button"
           onClick={onOpenSaves}

@@ -199,6 +199,7 @@ function resolveIdentifier(
   if (name === 'rank') return state.rank;
   if (name === 'rankTitle') return metrics.rankDef.title;
   if (name === 'rankOrder') return metrics.rankDef.order;
+  if (name === 'location') return state.currentLocationId;
 
   if ((STAT_KEYS as string[]).includes(name)) {
     return state.stats[name as StatKey];
@@ -257,6 +258,41 @@ function callHelper(
     case 'canPromote': {
       const next = getNextEligibleRank(state, world);
       return next !== null;
+    }
+    case 'unreadCount': {
+      return Object.values(state.phone).reduce((sum, t) => sum + (t?.unread ?? 0), 0);
+    }
+    case 'hasUnread': {
+      const contactId = String(args[0] ?? '');
+      return (state.phone[contactId]?.unread ?? 0) > 0;
+    }
+    case 'replied': {
+      const replyId = String(args[0] ?? '');
+      return state.sentPhoneReplies.includes(replyId);
+    }
+    case 'atLocation': {
+      const locId = String(args[0] ?? '');
+      return state.currentLocationId === locId;
+    }
+    case 'locationUnlocked': {
+      const locId = String(args[0] ?? '');
+      return (state.unlockedLocations ?? []).includes(locId);
+    }
+    case 'sceneTriggered': {
+      const sceneId = String(args[0] ?? '');
+      return (state.triggeredScenes ?? []).includes(sceneId);
+    }
+    case 'npcAt': {
+      const npcId = String(args[0] ?? '');
+      const locId = String(args[1] ?? '');
+      const npc = world.npcs?.[npcId];
+      if (!npc) return false;
+      for (const rule of npc.presence) {
+        if (!rule.condition || evaluateCondition(rule.condition, state, world)) {
+          return rule.locationId === locId;
+        }
+      }
+      return false;
     }
     default:
       return false;
@@ -482,6 +518,37 @@ const STAT_LABELS: Record<StatKey, string> = {
   heat: 'Heat',
 };
 
+function splitCallArgs(raw: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuote: '"' | "'" | null = null;
+
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inQuote) {
+      if (ch === '\\' && i + 1 < raw.length) {
+        current += ch + raw[i + 1];
+        i++;
+        continue;
+      }
+      if (ch === inQuote) inQuote = null;
+      current += ch;
+    } else {
+      if (ch === '"' || ch === "'") {
+        inQuote = ch;
+        current += ch;
+      } else if (ch === ',') {
+        if (current.trim()) result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+  }
+  if (current.trim()) result.push(current.trim());
+  return result;
+}
+
 export function executeEffects(
   effectsStr: string | undefined,
   state: PlayerState,
@@ -491,13 +558,27 @@ export function executeEffects(
     return {nextState: state, changes: []};
   }
 
+  const clonedPhone: PlayerState['phone'] = {};
+  for (const [k, v] of Object.entries(state.phone ?? {})) {
+    clonedPhone[k] = {
+      unread: v.unread,
+      messages: [...v.messages],
+      pendingReplies: [...v.pendingReplies],
+    };
+  }
+
   const next: PlayerState = {
     ...state,
+    unlockedLocations: [...(state.unlockedLocations ?? [])],
+    triggeredScenes: [...(state.triggeredScenes ?? [])],
     stats: {...state.stats},
     equipped: {...state.equipped},
     wardrobeOwned: [...state.wardrobeOwned],
     inventory: {...state.inventory},
     flags: {...state.flags},
+    phone: clonedPhone,
+    sentPhoneReplies: [...(state.sentPhoneReplies ?? [])],
+    triggeredPhoneMessages: [...(state.triggeredPhoneMessages ?? [])],
   };
   const changes: string[] = [];
 
@@ -507,15 +588,11 @@ export function executeEffects(
     .filter(Boolean);
 
   for (const stmt of statements) {
-    // Function call style: addItem("id", 1), equipCloth("id"), advanceShift(), etc.
+    // Function call style: addItem("id", 1), equipCloth("id"), triggerText("id"), etc.
     const fnMatch = stmt.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*)\)$/);
     if (fnMatch) {
       const fnName = fnMatch[1];
-      const rawArgs = fnMatch[2]
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean)
-        .map(parseLiteral);
+      const rawArgs = splitCallArgs(fnMatch[2]).map(parseLiteral);
 
       switch (fnName) {
         case 'addItem': {
@@ -594,6 +671,76 @@ export function executeEffects(
           } else {
             next.shift = SHIFT_ORDER[idx + 1];
             changes.push(`Time: Day ${next.day} · ${next.shift}`);
+          }
+          break;
+        }
+        case 'triggerText': {
+          const msgId = String(rawArgs[0] ?? '');
+          const tmpl = world.phoneMessages?.[msgId];
+          if (tmpl && !next.triggeredPhoneMessages.includes(msgId)) {
+            next.triggeredPhoneMessages.push(msgId);
+            const existing = next.phone[tmpl.contactId] ?? {
+              unread: 0,
+              messages: [],
+              pendingReplies: [],
+            };
+            existing.messages.push({
+              id: `${msgId}_${existing.messages.length}`,
+              sender: 'npc',
+              text: interpolateText(tmpl.text, next, world),
+              timestamp: `Day ${next.day} · ${next.shift}`,
+            });
+            existing.unread += 1;
+            if (tmpl.replyIds && tmpl.replyIds.length > 0) {
+              existing.pendingReplies = [...tmpl.replyIds];
+            }
+            next.phone[tmpl.contactId] = existing;
+            const contactName = world.contacts?.[tmpl.contactId]?.name ?? tmpl.contactId;
+            changes.push(`New message from ${contactName}`);
+          }
+          break;
+        }
+        case 'receiveText': {
+          const contactId = String(rawArgs[0] ?? '');
+          const body = String(rawArgs[1] ?? '');
+          if (contactId && body) {
+            const existing = next.phone[contactId] ?? {
+              unread: 0,
+              messages: [],
+              pendingReplies: [],
+            };
+            existing.messages.push({
+              id: `custom_${Date.now()}_${existing.messages.length}`,
+              sender: 'npc',
+              text: interpolateText(body, next, world),
+              timestamp: `Day ${next.day} · ${next.shift}`,
+            });
+            existing.unread += 1;
+            next.phone[contactId] = existing;
+            const contactName = world.contacts?.[contactId]?.name ?? contactId;
+            changes.push(`New message from ${contactName}`);
+          }
+          break;
+        }
+        case 'unlockLocation': {
+          const locId = String(rawArgs[0] ?? '');
+          if (locId && world.locations?.[locId] && !next.unlockedLocations.includes(locId)) {
+            next.unlockedLocations.push(locId);
+            changes.push(`Location unlocked: ${world.locations[locId].name}`);
+          }
+          break;
+        }
+        case 'lockLocation': {
+          const locId = String(rawArgs[0] ?? '');
+          if (locId) {
+            next.unlockedLocations = next.unlockedLocations.filter((id) => id !== locId);
+          }
+          break;
+        }
+        case 'setLocation': {
+          const locId = String(rawArgs[0] ?? '');
+          if (locId && world.locations?.[locId]) {
+            next.currentLocationId = locId;
           }
           break;
         }

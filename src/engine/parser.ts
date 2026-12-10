@@ -167,6 +167,8 @@ export function parseTweeStory(source: string): Record<string, Passage> {
     if (!currentHeader) return;
     let title = currentHeader.id;
     let location: string | undefined;
+    let locationId: string | undefined;
+    let mode: Passage['mode'] | undefined;
     let sceneImage: string | undefined;
     let onEnter: string | undefined;
     let inputPrompt: Passage['inputPrompt'] | undefined;
@@ -177,6 +179,27 @@ export function parseTweeStory(source: string): Record<string, Passage> {
 
     for (const line of currentLines) {
       const trimmed = line.trim();
+
+      // @input: fieldName -> nextPassageId | optional placeholder | optional button label
+      // Allowed either in top metadata or at the bottom of the passage body
+      if (trimmed.startsWith('@input:')) {
+        const rest = trimmed.slice(7).trim();
+        const parts = rest.split('|').map((s) => s.trim());
+        const head = parts[0] ?? '';
+        const arrowIdx = head.indexOf('->');
+        if (arrowIdx !== -1) {
+          const field = head.slice(0, arrowIdx).trim();
+          const nextPassageId = head.slice(arrowIdx + 2).trim();
+          inputPrompt = {
+            field,
+            nextPassageId,
+            placeholder: parts[1] || 'Enter your first name…',
+            buttonLabel: parts[2] || 'Confirm',
+          };
+        }
+        continue;
+      }
+
       if (readingMetadata && trimmed.startsWith('@')) {
         if (trimmed.startsWith('@title:')) {
           title = trimmed.slice(7).trim();
@@ -186,30 +209,23 @@ export function parseTweeStory(source: string): Record<string, Passage> {
           location = trimmed.slice(10).trim();
           continue;
         }
+        if (trimmed.startsWith('@locationId:')) {
+          locationId = trimmed.slice(12).trim();
+          continue;
+        }
+        if (trimmed.startsWith('@mode:')) {
+          const rawMode = trimmed.slice(6).trim().toLowerCase();
+          if (rawMode === 'hub' || rawMode === 'scene') {
+            mode = rawMode;
+          }
+          continue;
+        }
         if (trimmed.startsWith('@image:')) {
           sceneImage = trimmed.slice(7).trim();
           continue;
         }
         if (trimmed.startsWith('@onEnter:')) {
           onEnter = trimmed.slice(9).trim();
-          continue;
-        }
-        // @input: fieldName -> nextPassageId | optional placeholder | optional button label
-        if (trimmed.startsWith('@input:')) {
-          const rest = trimmed.slice(7).trim();
-          const parts = rest.split('|').map((s) => s.trim());
-          const head = parts[0] ?? '';
-          const arrowIdx = head.indexOf('->');
-          if (arrowIdx !== -1) {
-            const field = head.slice(0, arrowIdx).trim();
-            const nextPassageId = head.slice(arrowIdx + 2).trim();
-            inputPrompt = {
-              field,
-              nextPassageId,
-              placeholder: parts[1] || 'Enter your first name…',
-              buttonLabel: parts[2] || 'Confirm',
-            };
-          }
           continue;
         }
       }
@@ -234,6 +250,8 @@ export function parseTweeStory(source: string): Record<string, Passage> {
       id: currentHeader.id,
       title,
       location,
+      locationId,
+      mode,
       sceneImage,
       tags: currentHeader.tags,
       onEnter,

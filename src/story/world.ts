@@ -4,6 +4,8 @@ export const WORLD_CONFIG: WorldConfig = {
   title: 'Velvet Ledger',
   subtitle: 'An Undercover Noir Interactive Fiction Engine',
   startPassageId: 'cafe_waiting',
+  initialLocationId: 'cafe',
+  initialUnlockedLocations: ['apartment', 'cafe', 'harbor_office'],
   initialStats: {
     debt: 0,
     suspicion: 0,
@@ -174,6 +176,15 @@ export const WORLD_CONFIG: WorldConfig = {
       description: 'House-issued salon ribbon reserved for Floor Servers and above.',
       tags: ['salon', 'rank:server'],
     },
+    silk_headscarf: {
+      id: 'silk_headscarf',
+      name: 'Champagne Silk Headscarf',
+      slot: 'head',
+      femininityBonus: 6,
+      suspicionMod: -2,
+      description: 'Finely hemmed mulberry silk folded at Maison Céleste to frame the jawline.',
+      tags: ['undercover', 'salon'],
+    },
   },
 
   items: {
@@ -214,6 +225,281 @@ export const WORLD_CONFIG: WorldConfig = {
       usable: true,
       consumeOnUse: true,
       useEffect: 'willpower += 8; suspicion -= 3',
+    },
+    parent_ferry_stub: {
+      id: 'parent_ferry_stub',
+      name: 'Torn Coastal Ferry Ticket',
+      category: 'intel',
+      description:
+        'A damp Pier 4 passenger stub tucked inside a landlord envelope—punched two hours after the loan was notarized.',
+    },
+  },
+
+  locations: {
+    apartment: {
+      id: 'apartment',
+      name: 'Your Apartment',
+      district: 'Lower Harbor · Studio 4B',
+      description:
+        'A narrow fourth-floor walk-up overlooking wet slate roofs. The only place you can drop your cover and catch your breath.',
+      hubPassageId: 'loc_apartment',
+    },
+    cafe: {
+      id: 'cafe',
+      name: 'Harborview Café',
+      district: 'Harborfront · Ferry Row',
+      description:
+        'Chipped ceramic mugs, rain-streaked glass, and dockworkers trading rumors before the evening boats depart.',
+      hubPassageId: 'loc_cafe',
+    },
+    harbor_office: {
+      id: 'harbor_office',
+      name: "Moretti's Backroom",
+      district: 'Lower Harbor · Pier 7',
+      description:
+        'A smoke-stale import office behind shuttered freight doors where Vincent Moretti tracks every dollar of your note.',
+      hubPassageId: 'loc_harbor_office',
+    },
+    velvet_ledger: {
+      id: 'velvet_ledger',
+      name: 'The Velvet Ledger',
+      district: 'Canal Street · Service Alley',
+      description:
+        "Helena Vane's closed-door women's salon. Entry requires the brass alley keycard and strict adherence to floor presentation.",
+      hubPassageId: 'dressing_room',
+      unlockHint: 'Receive the service keycard from Vincent Moretti',
+    },
+    canal_arcade: {
+      id: 'canal_arcade',
+      name: 'Maison Céleste',
+      district: 'Canal Arcade · Haberdashery',
+      description:
+        'A dimly lit boutique along the covered arcade specializing in silk tailoring, stage hosiery, and discreet fittings.',
+      hubPassageId: 'loc_canal_arcade',
+      unlockHint: 'Begin your undercover placement at The Velvet Ledger',
+    },
+  },
+
+  npcs: {
+    clara: {
+      id: 'clara',
+      name: 'Clara Lin',
+      role: 'Server · Harborview Café',
+      talkPassageId: 'talk_clara',
+      presence: [
+        {
+          locationId: 'cafe',
+          condition: 'shift != "Late Night"',
+          statusText: 'Wiping down the espresso bar beside the rainy window',
+        },
+      ],
+    },
+    moretti: {
+      id: 'moretti',
+      name: 'Vincent Moretti',
+      role: 'Creditor · Harbor Office',
+      talkPassageId: 'talk_moretti',
+      presence: [
+        {
+          locationId: 'harbor_office',
+          condition: 'shift != "Morning"',
+          statusText: 'Reviewing freight manifests behind his mahogany desk',
+        },
+      ],
+    },
+    vane: {
+      id: 'vane',
+      name: 'Helena Vane',
+      role: 'Matron · The Velvet Ledger',
+      talkPassageId: 'talk_vane',
+      presence: [
+        {
+          locationId: 'velvet_ledger',
+          condition: 'shift == "Evening" || shift == "Late Night"',
+          statusText: 'Auditing the staff roster beside the main curtain',
+        },
+      ],
+    },
+    nadia: {
+      id: 'nadia',
+      name: 'Nadia Novak',
+      role: 'Senior Dealer · The Velvet Ledger',
+      talkPassageId: 'talk_nadia',
+      presence: [
+        {
+          locationId: 'velvet_ledger',
+          condition: 'shift != "Morning"',
+          statusText: 'Checking her cuffs in the gilt locker-room mirror',
+        },
+      ],
+    },
+    celeste: {
+      id: 'celeste',
+      name: 'Madame Céleste',
+      role: 'Dressmaker · Maison Céleste',
+      talkPassageId: 'talk_celeste',
+      presence: [
+        {
+          locationId: 'canal_arcade',
+          condition: 'shift != "Late Night"',
+          statusText: 'Steaming silk lapels behind the curved brass counter',
+        },
+      ],
+    },
+  },
+
+  locationScenes: {
+    apt_door_envelope: {
+      id: 'apt_door_envelope',
+      locationId: 'apartment',
+      title: 'A Damp Envelope Under the Door',
+      description: 'Something paper-thin was slipped beneath your apartment threshold.',
+      targetPassageId: 'scene_apt_envelope',
+      condition: 'visited("dressing_room")',
+      autoTrigger: true,
+      once: true,
+      priority: 10,
+    },
+    apt_mirror_routine: {
+      id: 'apt_mirror_routine',
+      locationId: 'apartment',
+      title: 'Rehearse Voice & Stride Alone',
+      description: 'Use the privacy of your studio mirror to drill cadence and balance before your next shift.',
+      targetPassageId: 'scene_apt_mirror',
+      autoTrigger: false,
+      once: false,
+    },
+    cafe_first_return: {
+      id: 'cafe_first_return',
+      locationId: 'cafe',
+      title: 'The Empty Corner Booth',
+      description: 'Returning to the café after the loan signing brings an unexpected recognition.',
+      targetPassageId: 'scene_cafe_return',
+      condition: 'visited("dressing_room")',
+      autoTrigger: true,
+      once: true,
+      priority: 10,
+    },
+    cafe_ferry_whispers: {
+      id: 'cafe_ferry_whispers',
+      locationId: 'cafe',
+      title: 'Overhear the Canal Stevedores',
+      description: 'Two dockhands near the stove are muttering about crates bound for Canal Street.',
+      targetPassageId: 'scene_cafe_whispers',
+      condition: 'flags.completed_first_shift == true',
+      autoTrigger: false,
+      once: true,
+    },
+    harbor_first_audit: {
+      id: 'harbor_first_audit',
+      locationId: 'harbor_office',
+      title: 'Report Your First Shift Margin',
+      description: 'Moretti wants an accounting of your first evening behind the Velvet Ledger rail.',
+      targetPassageId: 'scene_harbor_audit',
+      condition: 'shiftsCompleted >= 1',
+      autoTrigger: false,
+      once: true,
+    },
+    salon_afterhours_encounter: {
+      id: 'salon_afterhours_encounter',
+      locationId: 'velvet_ledger',
+      title: 'Late-Night Delivery in the Service Alley',
+      description: 'A hooded porter lingers near the brass lockers after midnight.',
+      targetPassageId: 'scene_salon_afterhours',
+      condition: 'shiftsCompleted >= 1 && shift == "Late Night"',
+      autoTrigger: true,
+      once: true,
+      priority: 10,
+    },
+    arcade_silk_fitting: {
+      id: 'arcade_silk_fitting',
+      locationId: 'canal_arcade',
+      title: 'Private Silk Fitting',
+      description: 'Madame Céleste has an unclaimed silk headscarf fitted to your measurements.',
+      targetPassageId: 'scene_arcade_fitting',
+      condition: 'visited("dressing_room")',
+      autoTrigger: false,
+      once: true,
+    },
+  },
+
+  initialPhone: {
+    parent_number: {
+      unread: 0,
+      messages: [
+        {
+          id: 'parent_last_text',
+          sender: 'npc',
+          text: 'Clinic took my card on file. Leaving on the evening ferry—do not come looking for me.',
+          timestamp: '3 Weeks Ago',
+        },
+      ],
+      pendingReplies: [],
+    },
+  },
+
+  contacts: {
+    moretti: {
+      id: 'moretti',
+      name: 'Vincent Moretti',
+      role: 'Creditor · Harbor Office',
+    },
+    vane: {
+      id: 'vane',
+      name: 'Helena Vane',
+      role: 'Matron · The Velvet Ledger',
+    },
+    parent_number: {
+      id: 'parent_number',
+      name: 'Unknown (Blocked)',
+      role: 'Last Known Parent Line',
+    },
+  },
+
+  phoneMessages: {
+    moretti_prep_ping: {
+      id: 'moretti_prep_ping',
+      contactId: 'moretti',
+      text: 'Alley keycard cleared at the rear door. Change into the kit I packed for Valerie Mercer before Vane walks the floor.',
+      replyIds: ['moretti_prep_compliant', 'moretti_prep_guarded'],
+    },
+    moretti_after_shift: {
+      id: 'moretti_after_shift',
+      contactId: 'moretti',
+      text: 'Clock-out logged. Did you pull anything useful off the main bar tonight?',
+      replyIds: ['moretti_report_napkin', 'moretti_report_quiet'],
+    },
+  },
+
+  phoneReplies: {
+    moretti_prep_compliant: {
+      id: 'moretti_prep_compliant',
+      label: 'Acknowledge & check in',
+      text: 'Inside the locker room now. Putting the kit on before roll call.',
+      effects: 'suspicion -= 2',
+      npcFollowUp: 'Good. Keep your eyes open and your tone soft.',
+    },
+    moretti_prep_guarded: {
+      id: 'moretti_prep_guarded',
+      label: 'Warn him off texting during shifts',
+      text: 'Stop pinging this burner while I am inside the building.',
+      effects: 'willpower += 3; suspicion += 2',
+      npcFollowUp: 'Then earn your silence and bring me names.',
+    },
+    moretti_report_napkin: {
+      id: 'moretti_report_napkin',
+      label: 'Share the bar-tab cipher codes',
+      text: 'Picked up three four-digit payout codes from a pair of regulars.',
+      condition: 'hasItem("vault_ledger_scrap")',
+      effects: 'debt -= 300; suspicion -= 3; flags.shared_napkin_intel = true',
+      npcFollowUp: 'Worth three hundred off your note. Keep digging upstairs.',
+    },
+    moretti_report_quiet: {
+      id: 'moretti_report_quiet',
+      label: 'Keep your findings to yourself',
+      text: 'Quiet shift behind the rail. Still learning the staff routine.',
+      effects: 'willpower += 2; flags.hid_napkin_intel = true',
+      npcFollowUp: 'Do not stall on me, Mercer. Tomorrow night I expect results.',
     },
   },
 };
