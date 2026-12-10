@@ -6,71 +6,85 @@ import {SCENES} from './scenes';
 
 export const GAME_WORLD: GameWorld = {
   title: 'Velvet Ledger',
-  subtitle: 'Life-Sim & Undercover Noir Progression',
-  startSceneId: 'scene_apartment_unknown_text',
+  subtitle: 'A Lower Harbor life-sim',
+  startSceneId: 'scene_monday_wake',
   initialLocationId: 'apartment',
-  initialSubLocationId: 'apt_kitchen',
+  initialSubLocationId: 'apt_room',
   initialUnlockedLocations: ['apartment'],
   initialStats: {
     debt: 0,
-    cash: 65,
-    masc: 40,
-    fem: 10,
-    attract: 8,
-    energy: 85,
+    cash: 35,
+    masc: 55,
+    fem: 8,
+    attract: 12,
+    energy: 80,
     maxEnergy: 100,
-    hygiene: 95,
+    hygiene: 60,
     suspicion: 0,
-    skill: 12,
-    willpower: 72,
+    skill: 10,
+    willpower: 62,
     heat: 5,
-    lewd: 0,
+    lewd: 10,
     rep: 0,
   },
   initialRank: 'outsider',
   initialEquipped: {
-    top: 'worn_trench_shirt',
-    bottom: 'charcoal_slacks',
-    footwear: 'scuffed_oxford_shoes',
+    top: 'worn_hoodie',
+    bottom: 'jeans_scuffed',
+    footwear: 'sneakers_cheap',
   },
-  initialWardrobe: [
-    'worn_trench_shirt',
-    'charcoal_slacks',
-    'scuffed_oxford_shoes',
-  ],
-  initialInventory: {},
+  initialWardrobe: ['worn_hoodie', 'jeans_scuffed', 'sneakers_cheap'],
+  initialInventory: {
+    instant_noodles: 3,
+    energy_drink: 1,
+  },
   initialFlags: {
-    playerName: '',
+    playerName: 'Andrew',
     cover_name: 'Valerie Mercer',
+    prologue_started: false,
+    monday_wake_done: false,
+    mom_text_started: false,
+    mom_meeting_scheduled: false,
+    mom_meeting_day: 0,
+    met_mom: false,
+    signed_loan: false,
+    mom_checkin_day: 0,
+    mom_no_show: false,
+    mom_blocked: false,
+    moretti_contacted: false,
+    moretti_meet_day: 0,
+    moretti_deadline_day: 0,
+    met_moretti: false,
     agreed_to_undercover: false,
     early_bad_ending: false,
   },
-  initialPinnedNpcs: ['moretti', 'vane', 'clara'],
+  initialPinnedNpcs: ['mom', 'derek'],
+  initialPhone: {},
 
   ranks: {
     outsider: {
       id: 'outsider',
-      title: 'Indebted',
+      title: 'Line Cook Hours',
       order: 0,
       shiftPay: 0,
       cashTips: 0,
       minFem: 0,
       minSkill: 0,
       maxSuspicion: 100,
-      description: 'Marked on Moretti’s ledger with no salon standing yet.',
-      perks: ['Free roam across Lower Harbor & Harborfront'],
+      description: 'Andrew’s name is still his own. The note has not found him yet.',
+      perks: ['Weekday pizza shifts at Harbor Slice'],
     },
     bartender: {
       id: 'bartender',
       title: 'Backbar Apprentice',
       order: 1,
       shiftPay: 650,
-      cashTips: 45,
-      minFem: 24,
+      cashTips: 40,
+      minFem: 20,
       minSkill: 12,
-      maxSuspicion: 65,
-      description: 'Tends the polished mahogany backbar during Afternoon–Late Night.',
-      perks: ['$650/shift debt reduction', '$45 cash tips per shift'],
+      maxSuspicion: 70,
+      description: 'Cover identity planted inside The Velvet Ledger.',
+      perks: ['Salon shift wages apply to debt'],
     },
     server: {
       id: 'server',
@@ -79,34 +93,34 @@ export const GAME_WORLD: GameWorld = {
       shiftPay: 1100,
       cashTips: 80,
       minFem: 40,
-      minSkill: 24,
+      minSkill: 28,
       maxSuspicion: 55,
-      description: 'Carries crystal trays across main roulette and blackjack tables.',
-      perks: ['$1,100/shift debt reduction', '$80 cash tips + Main Floor shifts'],
+      description: 'Trusted to carry crystal across the main floor.',
+      perks: ['Higher debt payments', 'Main floor access'],
     },
     dealer: {
       id: 'dealer',
       title: 'Velvet Table Dealer',
       order: 3,
       shiftPay: 1850,
-      cashTips: 135,
+      cashTips: 120,
       minFem: 60,
-      minSkill: 42,
+      minSkill: 48,
       maxSuspicion: 45,
-      description: 'Deals high-limit hands inside curtained upstairs booths.',
-      perks: ['$1,850/shift debt reduction', '$135 cash tips + Alcove Vault intel'],
+      description: 'Cards, eyes, and Matron Vane’s audit trail.',
+      perks: ['Pit-adjacent intel'],
     },
     hostess: {
       id: 'hostess',
       title: 'Private Salon Hostess',
       order: 4,
       shiftPay: 3000,
-      cashTips: 210,
+      cashTips: 200,
       minFem: 78,
-      minSkill: 60,
+      minSkill: 65,
       maxSuspicion: 35,
-      description: 'Trusted inner-sanctum attendant to Vane’s high-stakes clientele.',
-      perks: ['$3,000/shift debt reduction', '$210 cash tips + Full salon clearance'],
+      description: 'Inner-room placement. Highest risk, highest yield.',
+      perks: ['Private ledger proximity'],
     },
   },
 
@@ -117,193 +131,163 @@ export const GAME_WORLD: GameWorld = {
   npcs: NPCS,
   scenes: SCENES,
 
-  initialPhone: {
-    parent_number: {
-      unread: 0,
-      messages: [
-        {
-          id: 'parent_old_1',
-          sender: 'npc',
-          text: 'Clinic took my card on file. Leaving on the evening ferry—do not come looking for me.',
-          timestamp: 'Archive',
-        },
-      ],
-      pendingReplyIds: [],
-    },
-  },
-
   contacts: {
+    mom: {
+      id: 'mom',
+      name: 'Unknown Number',
+      role: 'Local SMS',
+      avatarInitial: 'M',
+      accentColor: '#f0a0c0',
+    },
     moretti: {
       id: 'moretti',
       name: 'Vincent Moretti',
-      role: 'Creditor · Pier 7',
+      role: 'Creditor',
       avatarInitial: 'V',
-      accentColor: '#ff6b9d',
-    },
-    vane: {
-      id: 'vane',
-      name: 'Helena Vane',
-      role: 'Matron · Velvet Ledger',
-      avatarInitial: 'H',
-      accentColor: '#d4a5ff',
-    },
-    clara: {
-      id: 'clara',
-      name: 'Clara Lin',
-      role: 'Barista · Harborview Café',
-      avatarInitial: 'C',
-      accentColor: '#00d4aa',
-    },
-    parent_number: {
-      id: 'parent_number',
-      name: 'Unknown (Blocked)',
-      role: 'Estranged Parent Line',
-      avatarInitial: '?',
-      accentColor: '#6b6080',
+      accentColor: '#c8a45a',
     },
   },
 
   phoneMessages: {
-    moretti_prep_ping: {
-      id: 'moretti_prep_ping',
-      contactId: 'moretti',
-      text: 'Alley keycard cleared at the rear door. Put on the Valerie Mercer cover kit from your Stash before Helena Vane inspects the lockers.',
-      replyIds: ['moretti_prep_compliant', 'moretti_prep_guarded'],
+    mom_text_1: {
+      id: 'mom_text_1',
+      contactId: 'mom',
+      text: 'Hi. I know this is sudden. Is this still Andrew’s number?',
+      replyIds: ['mom_r1_yes', 'mom_r1_who'],
     },
-    moretti_after_shift: {
-      id: 'moretti_after_shift',
+    mom_text_2: {
+      id: 'mom_text_2',
+      contactId: 'mom',
+      text: 'It’s Mom. I don’t expect you to be glad. Could we talk in person? Coffee—Harborview Café. Day after tomorrow, afternoon. Corner table by the window.',
+      replyIds: ['mom_r2_ok', 'mom_r2_why'],
+    },
+    mom_text_3: {
+      id: 'mom_text_3',
+      contactId: 'mom',
+      text: 'Thank you. I’ll be there. You can leave anytime if it’s too much. — Mom',
+      replyIds: [],
+    },
+    mom_text_why: {
+      id: 'mom_text_why',
+      contactId: 'mom',
+      text: 'Because I ran out of brave ways to stay gone. Please. Just one hour.',
+      replyIds: ['mom_r2_ok'],
+    },
+    mom_text_nudge: {
+      id: 'mom_text_nudge',
+      contactId: 'mom',
+      text: 'I know messages are easy to ignore. Harborview Café, day after tomorrow, afternoon. I’ll wait either way.',
+      replyIds: ['mom_r2_ok', 'mom_r2_why'],
+    },
+    moretti_summons: {
+      id: 'moretti_summons',
       contactId: 'moretti',
-      text: 'First shift logged. Did you pull anything concrete off the main rail tonight?',
-      replyIds: ['moretti_report_napkin', 'moretti_report_quiet'],
+      text: 'Andrew. You co-signed a note for $500,000 that is now mine. Iron Anchor, Pier 9, Friday. Be there. If you are not, my people will find you Saturday morning. — V. Moretti',
+      replyIds: ['moretti_r_ok', 'moretti_r_what'],
     },
   },
 
   phoneReplies: {
-    moretti_prep_compliant: {
-      id: 'moretti_prep_compliant',
-      label: 'Acknowledge & check in',
-      text: 'Inside the service corridor now. Dressing in the cover kit before roll call.',
+    mom_r1_yes: {
+      id: 'mom_r1_yes',
+      label: 'Yeah, this is Andrew',
+      text: 'Yeah. Who is this?',
       onSelect: (ctx) => {
-        ctx.adjustStat('suspicion', -2);
-        ctx.adjustTrust('moretti', 4);
+        ctx.triggerMessage('mom_text_2');
       },
-      npcFollowUp: 'Good. Keep your eyes open and your tone soft.',
     },
-    moretti_prep_guarded: {
-      id: 'moretti_prep_guarded',
-      label: 'Warn him off pinging inside the club',
-      text: 'Stop texting this burner while I am past Vane’s alley door.',
+    mom_r1_who: {
+      id: 'mom_r1_who',
+      label: 'Who is this?',
+      text: 'Who is this?',
       onSelect: (ctx) => {
-        ctx.adjustStat('willpower', 3);
-        ctx.adjustStat('suspicion', 2);
+        ctx.triggerMessage('mom_text_2');
       },
-      npcFollowUp: 'Then earn your silence and bring me ledger sheets.',
     },
-    moretti_report_napkin: {
-      id: 'moretti_report_napkin',
-      label: 'Send summary of the bar-tab cipher',
-      text: 'Picked up three four-digit payout codes off a regular’s rail napkin.',
-      condition: (s) => (s.inventory.vault_ledger_scrap ?? 0) > 0,
+    mom_r2_ok: {
+      id: 'mom_r2_ok',
+      label: 'I’ll be there',
+      text: 'Okay. Harborview Café, day after tomorrow. I’ll come.',
       onSelect: (ctx) => {
-        ctx.adjustStat('debt', -350);
-        ctx.adjustStat('suspicion', -2);
-        ctx.setFlag('shared_napkin_phone', true);
+        ctx.setFlag('mom_meeting_scheduled', true);
+        ctx.setFlag('mom_meeting_day', ctx.state.day + 2);
+        ctx.unlockLocation('cafe');
+        ctx.triggerMessage('mom_text_3');
       },
-      npcFollowUp: 'Worth $350 off your note. Bring the physical scrap to Pier 7 for full credit.',
     },
-    moretti_report_quiet: {
-      id: 'moretti_report_quiet',
-      label: 'Play down your findings for tonight',
-      text: 'Quiet night pouring bitters. Still learning the staff cadence.',
+    mom_r2_why: {
+      id: 'mom_r2_why',
+      label: 'Why now?',
+      text: 'Why now? After years?',
       onSelect: (ctx) => {
-        ctx.adjustStat('willpower', 2);
-        ctx.setFlag('hid_napkin_phone', true);
+        ctx.triggerMessage('mom_text_why');
       },
-      npcFollowUp: 'Do not stall on me, Mercer. Tomorrow night I expect results.',
+    },
+    moretti_r_ok: {
+      id: 'moretti_r_ok',
+      label: 'I’ll be there',
+      text: 'I’ll be there Friday.',
+      onSelect: (ctx) => {
+        ctx.adjustStat('willpower', -2);
+      },
+      npcFollowUp: 'Good. Back booth. Don’t make me look for you.',
+    },
+    moretti_r_what: {
+      id: 'moretti_r_what',
+      label: 'What note?',
+      text: 'What note? Who is this?',
+      onSelect: (ctx) => {
+        ctx.adjustStat('willpower', -1);
+      },
+      npcFollowUp:
+        'The one with your signature under a fake clinic stamp. Friday. Iron Anchor. Pier 9.',
     },
   },
 
   storyArcs: [
     {
-      id: 'arc_debt',
-      title: 'The Co-Signed Debt',
-      subtitle: 'Unravel the forged clinic brochure and survive Moretti’s books.',
+      id: 'arc_prologue',
+      title: 'Ordinary Days',
+      subtitle: 'Pizza shifts, a mother’s text, and a note that does not stay buried.',
       steps: [
         {
-          id: 'step_unknown_text',
-          title: 'Answer the Unknown Number',
-          description: 'Read the text at Your Apartment and agree to Harborview Café.',
-          isCompleted: (s) => s.flags.agreed_to_meet === true,
+          id: 'step_work_monday',
+          title: 'Work your Monday shift',
+          description: 'Harbor Slice will keep you busy. Keep your phone on you.',
+          isCompleted: (s) => s.flags.mom_text_started === true,
           isAvailable: () => true,
-          triggerLocationId: 'apartment',
+          triggerLocationId: 'pizza_job',
+        },
+        {
+          id: 'step_mom_texts',
+          title: 'Answer the unknown number',
+          description: 'Use your Phone to finish the conversation and set a café day.',
+          isCompleted: (s) => s.flags.mom_meeting_scheduled === true,
+          isAvailable: (s) => s.flags.mom_text_started === true,
         },
         {
           id: 'step_cafe_meeting',
-          title: 'Meet at Harborview Café',
-          description: 'Travel to Harborfront and hear out your estranged parent.',
+          title: 'Meet Mom at Harborview Café',
+          description: 'Go on the scheduled day. Hear her out.',
           isCompleted: (s) => s.flags.signed_loan === true,
-          isAvailable: (s) => s.flags.agreed_to_meet === true,
+          isAvailable: (s) => s.flags.mom_meeting_scheduled === true,
           triggerLocationId: 'cafe',
         },
         {
-          id: 'step_week_later',
-          title: 'Return Home & Rest',
-          description: 'Return to Your Apartment after the notary signing.',
-          isCompleted: (s) => s.flags.parent_vanished === true,
+          id: 'step_checkin',
+          title: 'Return for the check-in',
+          description: 'One week later at the same café.',
+          isCompleted: (s) => s.flags.mom_no_show === true,
           isAvailable: (s) => s.flags.signed_loan === true,
-          triggerLocationId: 'apartment',
+          triggerLocationId: 'cafe',
         },
         {
-          id: 'step_iron_anchor',
-          title: 'Meet Vincent Moretti at The Iron Anchor',
-          description: 'Travel to Pier 9 in Lower Harbor to face the $500,000 note.',
-          isCompleted: (s) => s.flags.agreed_to_undercover === true,
-          isAvailable: (s) => s.flags.parent_vanished === true,
+          id: 'step_moretti',
+          title: 'Survive Moretti’s Friday',
+          description: 'Appear at The Iron Anchor before Saturday morning.',
+          isCompleted: (s) => s.flags.met_moretti === true,
+          isAvailable: (s) => s.flags.moretti_contacted === true,
           triggerLocationId: 'iron_anchor',
-        },
-      ],
-    },
-    {
-      id: 'arc_salon',
-      title: 'Undercover at The Velvet Ledger',
-      subtitle: 'Build Presentation, earn promotions, and crack Helena Vane’s private vault.',
-      steps: [
-        {
-          id: 'step_dress_up',
-          title: 'Put on Cover Kit & Pass Inspection',
-          description:
-            'Equip your Stash cover outfit to hit Presentation 24, then report to the Staff Locker Room.',
-          isCompleted: (s) => s.flags.passed_inspection === true,
-          isAvailable: (s) => s.flags.agreed_to_undercover === true,
-          triggerLocationId: 'velvet_ledger',
-        },
-        {
-          id: 'step_first_shift',
-          title: 'Complete Your First Backbar Shift',
-          description:
-            'Work the Brass Backbar (Afternoon–Late Night) to earn debt pay, Cash tips, and your first lead.',
-          isCompleted: (s) => s.shiftsCompleted >= 1,
-          isAvailable: (s) => s.flags.passed_inspection === true,
-          triggerLocationId: 'velvet_ledger',
-        },
-        {
-          id: 'step_boutique',
-          title: 'Visit Maison Céleste for a Silk Fitting',
-          description:
-            'Claim Madame Céleste’s complimentary headscarf and upgrade your evening attire.',
-          isCompleted: (s) => s.flags.celeste_fitting_done === true,
-          isAvailable: (s) => s.flags.agreed_to_undercover === true,
-          triggerLocationId: 'canal_arcade',
-        },
-        {
-          id: 'step_promote_server',
-          title: 'Advance to Floor Server (Pres 40 · Skill 24)',
-          description:
-            'Practice in the Locker Room or Studio, then request promotion at Matron Vane’s podium.',
-          isCompleted: (s) =>
-            s.rank === 'server' || s.rank === 'dealer' || s.rank === 'hostess',
-          isAvailable: (s) => s.flags.passed_inspection === true,
-          triggerLocationId: 'velvet_ledger',
         },
       ],
     },
@@ -311,54 +295,60 @@ export const GAME_WORLD: GameWorld = {
 
   arrivalTriggers: [
     {
-      id: 'trig_cafe_waiting',
+      id: 'trig_cafe_meeting',
       locationId: 'cafe',
-      sceneId: 'scene_cafe_waiting',
+      sceneId: 'scene_cafe_meeting',
       once: true,
-      priority: 30,
+      priority: 40,
       condition: (s) =>
-        s.flags.agreed_to_meet === true && s.flags.met_parent !== true,
+        s.flags.mom_meeting_scheduled === true &&
+        s.flags.met_mom !== true &&
+        s.flags.mom_meeting_day != null &&
+        s.day >= Number(s.flags.mom_meeting_day),
     },
     {
-      id: 'trig_week_later',
-      locationId: 'apartment',
-      sceneId: 'scene_apartment_week_later',
+      id: 'trig_cafe_no_show',
+      locationId: 'cafe',
+      sceneId: 'scene_cafe_no_show',
       once: true,
-      priority: 30,
+      priority: 40,
       condition: (s) =>
-        s.flags.signed_loan === true && s.flags.parent_vanished !== true,
+        s.flags.signed_loan === true &&
+        s.flags.mom_no_show !== true &&
+        s.flags.mom_checkin_day != null &&
+        s.day >= Number(s.flags.mom_checkin_day),
     },
     {
-      id: 'trig_iron_anchor_terms',
+      id: 'trig_iron_anchor',
       locationId: 'iron_anchor',
       sceneId: 'scene_iron_anchor_terms',
       once: true,
-      priority: 30,
+      priority: 40,
       condition: (s) =>
-        s.flags.signed_loan === true && s.flags.met_moretti !== true,
+        s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
     },
   ],
 
   tips: [
     {
-      id: 'tip_presentation',
-      title: 'Presentation = Fem + Outfit',
-      text: 'Salon suspicion and rank checks read your combined Presentation (base Fem plus equipped Stash clothing bonuses).',
+      id: 'tip_phone',
+      title: 'Phone threads matter',
+      text: 'Mom and Moretti will reach you by text. Open Phone, reply, and watch for unread badges—some plot gates only move if you answer.',
     },
     {
-      id: 'tip_energy_hygiene',
-      title: 'Energy & Hygiene',
-      text: 'Working salon shifts spends Energy and lowers Hygiene. Shower or sleep at Your Apartment—or sip Harborview coffee between shifts.',
+      id: 'tip_computer',
+      title: 'Passing time at home',
+      text: 'After shifts, use the Desk Computer to play games, watch streams, or spiral a little. Each option advances time and can fire a random beat.',
     },
     {
-      id: 'tip_cash_vs_debt',
-      title: 'Pocket Cash vs. Debt',
-      text: 'Your base shift wage goes directly toward Vincent Moretti’s debt ledger, while floor tips enter your pocket Cash to buy boutique silk at Maison Céleste.',
+      id: 'tip_deadlines',
+      title: 'Friday is real',
+      text: 'When Moretti names a deadline, missing it is a bad ending—not a reload hint. Sleeping past Saturday morning without meeting him ends the run.',
     },
     {
-      id: 'tip_npc_hours',
-      title: 'NPC Hours & Locations',
-      text: 'Characters keep schedules: Clara pours Morning–Evening; Helena Vane walks The Velvet Ledger Evening & Late Night; Moretti opens Pier 7 Afternoon–Late Night.',
+      id: 'tip_life_sim',
+      title: 'No magic skips',
+      text: 'Days advance because you work, loiter, and sleep. Check Stories for arc steps and the calendar on your computer if you forget a date.',
     },
   ],
 };

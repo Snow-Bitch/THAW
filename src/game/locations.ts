@@ -1,30 +1,158 @@
-import {
-  canPromoteRank,
-  computeDerivedMetrics,
-  formatCurrency,
-  getNextRank,
-  getTimeSlot,
-} from '../engine/gameEngine';
 import type {DistrictDefinition, LocationDefinition} from '../engine/types';
+
+function pick<T>(items: T[]): T {
+  return items[Math.floor(Math.random() * items.length)]!;
+}
+
+const GAME_EVENTS = [
+  {
+    title: 'Ranked anxiety',
+    body: 'You lose two matches in a row and almost throw the mouse. Almost.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('willpower', -2);
+      ctx.adjustStat('energy', -4);
+    },
+  },
+  {
+    title: 'Clip compilation',
+    body: 'A friend dumps a 40-minute highlight reel into chat. You watch all of it.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('energy', -3);
+      ctx.adjustStat('lewd', -1);
+    },
+  },
+  {
+    title: 'Lucky streak',
+    body: 'For twenty minutes the game feels solved. It will not last. You enjoy it anyway.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('willpower', 3);
+      ctx.adjustStat('energy', -5);
+    },
+  },
+  {
+    title: 'Toxic lobby',
+    body: 'Someone screams slurs over a missed ult. You mute the channel and keep grinding.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('willpower', -3);
+      ctx.adjustStat('heat', 2);
+    },
+  },
+  {
+    title: 'Queue simulator',
+    body: 'You spend more time in menus than in matches. The clock still moves.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('energy', -2);
+    },
+  },
+];
+
+const PORN_EVENTS = [
+  {
+    title: 'Old folder',
+    body: 'You open a directory you have not touched in months. Familiar faces. Familiar guilt.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('lewd', 4);
+      ctx.adjustStat('heat', 6);
+      ctx.adjustStat('willpower', -2);
+    },
+  },
+  {
+    title: 'Autoplay spiral',
+    body: 'One recommended thumbnail becomes six. The room feels warmer than it should.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('lewd', 5);
+      ctx.adjustStat('heat', 8);
+      ctx.adjustStat('energy', -3);
+    },
+  },
+  {
+    title: 'Wrong tab',
+    body: 'You almost leave a very loud tab open. You close it hard enough to rattle the desk.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('lewd', 2);
+      ctx.adjustStat('willpower', 2);
+      ctx.adjustStat('heat', 3);
+    },
+  },
+  {
+    title: 'Afterglow static',
+    body: 'When the screen goes dark you sit there longer than you meant to, empty and a little mean at yourself.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('lewd', 3);
+      ctx.adjustStat('heat', -4);
+      ctx.adjustStat('willpower', -3);
+      ctx.adjustStat('energy', -4);
+    },
+  },
+];
+
+const STREAM_EVENTS = [
+  {
+    title: 'Background noise',
+    body: 'A variety streamer talks about nothing for an hour. It is oddly comforting.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('willpower', 2);
+      ctx.adjustStat('energy', -2);
+    },
+  },
+  {
+    title: 'Donation goal',
+    body: 'Chat loses its mind over a fake goal bar. You almost tip. You do not.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('cash', 0);
+      ctx.adjustStat('willpower', 1);
+    },
+  },
+  {
+    title: 'Raid inbound',
+    body: 'Three thousand people slam into a 40-viewer stream. The chat becomes unreadable confetti.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('energy', -3);
+      ctx.adjustStat('heat', 1);
+    },
+  },
+  {
+    title: 'Soft late-night talk',
+    body: 'Someone answers viewer questions in a near-whisper. Outside, a siren passes and fades.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('willpower', 3);
+      ctx.adjustStat('energy', -2);
+    },
+  },
+  {
+    title: 'Clip bait',
+    body: 'You watch the same failed stunt six times in different react compilations before you notice.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('energy', -4);
+      ctx.adjustStat('lewd', -1);
+    },
+  },
+];
 
 export const DISTRICTS: Record<string, DistrictDefinition> = {
   lower_harbor: {
     id: 'lower_harbor',
     name: 'Lower Harbor',
-    tagline: 'Wet cobblestones, tenements, and Moretti’s dockside holdings.',
-    order: 0,
+    tagline: 'Walk-ups, wet sidewalks, and rent that never goes down.',
+    order: 1,
   },
   harborfront: {
     id: 'harborfront',
     name: 'Harborfront',
-    tagline: 'Ferry slips, late-shift diners, and steam rising off the bay.',
-    order: 1,
-  },
-  canal_district: {
-    id: 'canal_district',
-    name: 'Canal District',
-    tagline: 'Private gaming parlors and shuttered midnight boutiques.',
+    tagline: 'Ferry noise, café glass, and people pretending to be on time.',
     order: 2,
+  },
+  pier_row: {
+    id: 'pier_row',
+    name: 'Pier Row',
+    tagline: 'Bars that do not advertise and debts that do.',
+    order: 3,
+  },
+  canal: {
+    id: 'canal',
+    name: 'Canal Street',
+    tagline: 'Private doors, brass locks, and rules written in posture.',
+    order: 4,
   },
 };
 
@@ -33,9 +161,9 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     id: 'apartment',
     districtId: 'lower_harbor',
     name: 'Your Apartment',
-    subtitle: 'Studio 4B · Walk-Up',
+    subtitle: 'Studio 4B · Lower Harbor',
     description:
-      'A narrow fourth-floor walk-up above damp slate roofs. The only place in town where nobody is watching.',
+      'A cramped fourth-floor walk-up. One window, one radiator, one life that still mostly fits inside these walls.',
     travelTime: 0,
     isHome: true,
     subLocations: [
@@ -43,46 +171,72 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         id: 'apt_room',
         locationId: 'apartment',
         name: 'Your Room',
-        subtitle: 'Sleep until morning, practice posture, or sort leads.',
+        subtitle: 'Bed, laundry chair, and a view of wet slate roofs.',
         actions: [
           {
-            id: 'apt_sleep',
-            label: 'Sleep Until Morning',
-            subtitle: 'Restore full energy and let the night turn over.',
+            id: 'sleep',
+            label: 'Sleep until morning',
+            subtitle: 'Restore Energy. Advance to the next day.',
+            energyCost: 0,
+            timeAdvance: 0,
+            condition: (s) => s.timeSlotIndex >= 2,
             onPerform: (ctx) => {
-              ctx.state.day += 1;
-              ctx.state.timeSlotIndex = 0;
+              const slots = 4 - ctx.state.timeSlotIndex;
+              ctx.advanceTime(slots > 0 ? slots : 4);
               ctx.setStat('energy', ctx.state.stats.maxEnergy);
-              ctx.adjustStat('willpower', 5);
-              ctx.adjustStat('suspicion', -2);
-              return `Woke rested on Day ${ctx.state.day}.`;
-            },
-          },
-          {
-            id: 'apt_mirror_practice',
-            label: 'Drill Voice & Stride in Private',
-            subtitle: 'Practice heels, vocal softness, and salon composure.',
-            energyCost: 15,
-            timeAdvance: 1,
-            condition: (s) => s.flags.agreed_to_undercover === true,
-            onPerform: (ctx) => {
-              ctx.adjustStat('fem', 4);
-              ctx.adjustStat('skill', 3);
-              ctx.adjustStat('masc', -2);
-              ctx.adjustStat('heat', 2);
-              return 'Ten quiet minutes in front of the mirror leave your cadence noticeably smoother.';
-            },
-          },
-          {
-            id: 'apt_case_notes',
-            label: 'Review Ledger & Promissory Note',
-            subtitle: 'Study numbers and practice undercover responses.',
-            energyCost: 12,
-            timeAdvance: 1,
-            onPerform: (ctx) => {
-              ctx.adjustStat('skill', 3);
               ctx.adjustStat('willpower', 3);
-              return 'You cross-check ferry times and memorize every line of your Valerie Mercer backstory.';
+              // Saturday morning collection if Andrew ignored Moretti
+              if (
+                ctx.state.flags.moretti_deadline_day != null &&
+                ctx.state.day >= Number(ctx.state.flags.moretti_deadline_day) &&
+                ctx.state.flags.met_moretti !== true
+              ) {
+                ctx.markGameOver(
+                  'BAD ENDING 0 — You missed Moretti’s Friday deadline. Saturday morning, his people collect the principal from what is left of you.',
+                );
+                return 'You do not wake up to the radiator. You wake up to hands that are not yours.';
+              }
+              // Morning after no-show: Moretti reaches out
+              if (
+                ctx.state.flags.mom_no_show === true &&
+                ctx.state.flags.moretti_contacted !== true
+              ) {
+                ctx.setFlag('moretti_contacted', true);
+                // Friday deadline = next Friday after today, min day+1
+                const day = ctx.state.day;
+                // day 1 Monday → weekday index 0. Friday index 4.
+                const weekdayIndex = (day - 1) % 7;
+                const daysUntilFriday = (4 - weekdayIndex + 7) % 7 || 7;
+                const deadline = day + daysUntilFriday;
+                ctx.setFlag('moretti_meet_day', deadline);
+                ctx.setFlag('moretti_deadline_day', deadline + 1); // Saturday morning kills
+                ctx.unlockLocation('iron_anchor');
+                ctx.triggerMessage('moretti_summons');
+              }
+              return 'You sleep in broken stretches and wake to the same radiator song.';
+            },
+          },
+          {
+            id: 'nap',
+            label: 'Crash for a while',
+            subtitle: 'Recover some Energy. Advance one time slot.',
+            energyCost: 0,
+            timeAdvance: 1,
+            onPerform: (ctx) => {
+              ctx.adjustStat('energy', 18);
+              return 'You doze with your shoes still on. It helps more than it should.';
+            },
+          },
+          {
+            id: 'eat_noodles',
+            label: 'Eat instant noodles',
+            subtitle: 'Cheap fuel. +10 Energy.',
+            energyCost: 0,
+            timeAdvance: 0,
+            onPerform: (ctx) => {
+              ctx.adjustStat('energy', 10);
+              ctx.adjustStat('hygiene', -1);
+              return 'Steam, sodium, and five quiet minutes that count as dinner.';
             },
           },
         ],
@@ -91,63 +245,190 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         id: 'apt_bathroom',
         locationId: 'apartment',
         name: 'Bathroom',
-        subtitle: 'Freshen up, shave closely, and restore hygiene.',
+        subtitle: 'A shower that argues about water pressure.',
         actions: [
           {
-            id: 'apt_shower',
-            label: 'Take a Hot Shower',
-            subtitle: 'Wash off harbor drizzle and reset hygiene to 100.',
+            id: 'shower',
+            label: 'Shower',
+            subtitle: 'Restore Hygiene. Spend a little time.',
+            energyCost: 0,
             timeAdvance: 1,
             onPerform: (ctx) => {
-              ctx.setStat('hygiene', 100);
-              ctx.adjustStat('willpower', 4);
-              return 'Steam fills the tiny tile bathroom. You feel sharper afterward.';
+              ctx.adjustStat('hygiene', 35);
+              return 'Hot water, thin towel, clean enough to face the day.';
             },
           },
           {
-            id: 'apt_groom',
-            label: 'Close Shave & Skincare Routine',
-            subtitle: 'Keep stubble off your cheeks for close floor scrutiny.',
-            energyCost: 8,
-            timeAdvance: 1,
+            id: 'quick_wash',
+            label: 'Wash face & brush teeth',
+            subtitle: 'Small Hygiene bump without burning a full slot.',
+            energyCost: 0,
+            timeAdvance: 0,
             onPerform: (ctx) => {
-              ctx.adjustStat('hygiene', 20);
-              ctx.adjustStat('fem', 3);
-              ctx.adjustStat('attract', 3);
-              ctx.adjustStat('suspicion', -2);
-              return 'Warm razor passes and moisturizer leave your jawline clean and smooth.';
+              ctx.adjustStat('hygiene', 12);
+              return 'Mint burn and cold water. Fine. You are fine.';
             },
           },
         ],
       },
       {
-        id: 'apt_kitchen',
+        id: 'apt_computer',
         locationId: 'apartment',
-        name: 'Kitchenette & Desk',
-        subtitle: 'Brew coffee, check messages, and eat a quick meal.',
-        hasEventBadge: (s) =>
-          (s.flags.signed_loan === true && s.flags.parent_vanished !== true) ||
-          s.flags.agreed_to_meet !== true,
+        name: 'Desk Computer',
+        subtitle: 'Pass time the long way. Random rabbit holes included.',
+        hasEventBadge: (s) => s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
         actions: [
           {
-            id: 'apt_coffee',
-            label: 'Brew Stovetop Coffee & Toast',
-            subtitle: 'Refuel before heading across the district.',
-            cashCost: 5,
+            id: 'play_games',
+            label: 'Play games',
+            subtitle: 'Queue up and burn a time slot.',
+            energyCost: 8,
             timeAdvance: 1,
-            condition: () => true,
             onPerform: (ctx) => {
-              ctx.adjustStat('energy', 35);
-              return 'Strong bitter coffee clears the fog behind your eyes.';
+              const ev = pick(GAME_EVENTS);
+              ev.apply(ctx);
+              return `${ev.title} — ${ev.body}`;
             },
           },
           {
-            id: 'apt_check_parent_text',
-            label: 'Inspect Unknown Text on Desk Phone',
-            subtitle: 'Re-read the summons to Harborview Café.',
-            condition: (s) =>
-              s.flags.agreed_to_meet !== true && s.flags.signed_loan !== true,
-            sceneId: 'scene_apartment_unknown_text',
+            id: 'watch_porn',
+            label: 'Watch porn',
+            subtitle: 'Private tab. One time slot. No judgment from the radiator.',
+            energyCost: 4,
+            timeAdvance: 1,
+            onPerform: (ctx) => {
+              const ev = pick(PORN_EVENTS);
+              ev.apply(ctx);
+              return `${ev.title} — ${ev.body}`;
+            },
+          },
+          {
+            id: 'watch_streams',
+            label: 'Watch livestreams',
+            subtitle: 'Let other people be interesting for a while.',
+            energyCost: 3,
+            timeAdvance: 1,
+            onPerform: (ctx) => {
+              const ev = pick(STREAM_EVENTS);
+              ev.apply(ctx);
+              return `${ev.title} — ${ev.body}`;
+            },
+          },
+          {
+            id: 'check_deadlines',
+            label: 'Stare at the calendar',
+            subtitle: 'Remind yourself what day it is and what is coming.',
+            energyCost: 0,
+            timeAdvance: 0,
+            onPerform: (ctx) => {
+              const s = ctx.state;
+              const lines = [`It is Day ${s.day}.`];
+              if (s.flags.mom_meeting_day != null && s.flags.met_mom !== true) {
+                lines.push(`Café with Mom: Day ${s.flags.mom_meeting_day}.`);
+              }
+              if (s.flags.mom_checkin_day != null && s.flags.mom_no_show !== true) {
+                lines.push(`Mom check-in: Day ${s.flags.mom_checkin_day}.`);
+              }
+              if (s.flags.moretti_deadline_day != null && s.flags.met_moretti !== true) {
+                lines.push(
+                  `Moretti wants you at the Iron Anchor before Day ${s.flags.moretti_deadline_day}. Missing him is not survivable.`,
+                );
+              }
+              if (lines.length === 1) lines.push('No marked deadlines. For now.');
+              return lines.join(' ');
+            },
+          },
+        ],
+      },
+    ],
+  },
+
+  pizza_job: {
+    id: 'pizza_job',
+    districtId: 'harborfront',
+    name: 'Harbor Slice',
+    subtitle: 'Pizza Joint · Ferry Row',
+    description:
+      'Ticket printer, heat lamps, and a tip jar that never quite fills. Andrew’s weekday paycheck lives here.',
+    travelTime: 1,
+    subLocations: [
+      {
+        id: 'slice_counter',
+        locationId: 'pizza_job',
+        name: 'Front Counter',
+        subtitle: 'Orders, ovens, and Derek’s voice over both.',
+        isAvailable: (s) => s.timeSlotIndex <= 2,
+        hasEventBadge: (s) =>
+          s.day === 1 &&
+          s.timeSlotIndex >= 1 &&
+          s.flags.mom_text_started !== true,
+        actions: [
+          {
+            id: 'work_shift',
+            label: 'Work a shift',
+            subtitle: 'Earn cash. Spend Energy. Let the day move.',
+            energyCost: 18,
+            timeAdvance: 1,
+            condition: (s) => s.timeSlotIndex <= 2,
+            onPerform: (ctx) => {
+              ctx.adjustStat('cash', 45);
+              ctx.adjustStat('skill', 1);
+              ctx.adjustStat('hygiene', -8);
+              // Day 1 mid-shift: start mom phone thread via Phone UI
+              if (
+                ctx.state.day === 1 &&
+                ctx.state.flags.mom_text_started !== true &&
+                ctx.state.timeSlotIndex >= 1
+              ) {
+                ctx.setFlag('mom_text_started', true);
+                ctx.triggerMessage('mom_text_1');
+                return 'During the lunch lull your phone buzzes in your apron. Unknown number. Check your Phone when you can.';
+              }
+              // Nudge if player never opened the thread
+              if (
+                ctx.state.day >= 1 &&
+                ctx.state.flags.mom_text_started === true &&
+                ctx.state.flags.mom_meeting_scheduled !== true &&
+                ctx.state.day <= 2
+              ) {
+                ctx.triggerMessage('mom_text_nudge');
+              }
+              const lines = [
+                'You run pies until the heat lamps blur.',
+                'Derek rewrites the ticket rail twice and pretends it is your fault.',
+                'A regular argues about pepperoni geometry. You survive.',
+                'Closing side-work leaves flour in places flour should not be.',
+              ];
+              return `${pick(lines)} +$45 cash.`;
+            },
+          },
+          {
+            id: 'talk_derek',
+            label: 'Talk to Derek',
+            subtitle: 'Shift lead small talk / complaints.',
+            energyCost: 0,
+            timeAdvance: 0,
+            sceneId: 'scene_talk_derek',
+          },
+        ],
+      },
+      {
+        id: 'slice_break',
+        locationId: 'pizza_job',
+        name: 'Back Alley Break',
+        subtitle: 'Milk crates and the smell of wet cardboard.',
+        actions: [
+          {
+            id: 'smoke_break',
+            label: 'Take five outside',
+            subtitle: 'Catch your breath. Small Energy recovery.',
+            energyCost: 0,
+            timeAdvance: 0,
+            onPerform: (ctx) => {
+              ctx.adjustStat('energy', 6);
+              ctx.adjustStat('willpower', 1);
+              return 'Cold air, distant ferry horn, one quiet minute that belongs to you.';
+            },
           },
         ],
       },
@@ -158,51 +439,63 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     id: 'cafe',
     districtId: 'harborfront',
     name: 'Harborview Café',
-    subtitle: 'Ferry Row · Window Tables',
+    subtitle: 'Ferry Row · Corner Tables',
     description:
-      'Chipped mugs, rain-streaked glass, and dockworkers trading rumors before the evening boats depart.',
+      'Chipped mugs, fogged windows, and the kind of privacy that only exists because nobody is really listening.',
     travelTime: 1,
-    unlockHint: 'Agree to meet your parent via the desk phone at Your Apartment.',
     subLocations: [
       {
         id: 'cafe_corner',
         locationId: 'cafe',
-        name: 'Corner Window Table',
-        subtitle: 'Rain beads along the front glass looking over the ferry slip.',
+        name: 'Corner Table',
+        subtitle: 'Window seat. Best place in the room to wait for someone.',
         hasEventBadge: (s) =>
-          (s.flags.agreed_to_meet === true && s.flags.met_parent !== true) ||
-          (s.flags.completed_first_shift === true &&
-            s.flags.clara_whispers_heard !== true),
+          (s.flags.mom_meeting_day != null &&
+            s.day >= Number(s.flags.mom_meeting_day) &&
+            s.flags.met_mom !== true) ||
+          (s.flags.mom_checkin_day != null &&
+            s.day >= Number(s.flags.mom_checkin_day) &&
+            s.flags.mom_no_show !== true),
+        autoTriggerSceneId: (s) => {
+          if (
+            s.flags.mom_meeting_day != null &&
+            s.day >= Number(s.flags.mom_meeting_day) &&
+            s.flags.met_mom !== true
+          ) {
+            return 'scene_cafe_meeting';
+          }
+          if (
+            s.flags.mom_checkin_day != null &&
+            s.day >= Number(s.flags.mom_checkin_day) &&
+            s.flags.mom_no_show !== true
+          ) {
+            return 'scene_cafe_no_show';
+          }
+          return null;
+        },
         actions: [
           {
-            id: 'cafe_wait_parent',
-            label: 'Wait at the Corner Table',
-            subtitle: 'Watch the entrance for your parent.',
-            condition: (s) =>
-              s.flags.agreed_to_meet === true && s.flags.met_parent !== true,
-            sceneId: 'scene_cafe_waiting',
-          },
-          {
-            id: 'cafe_eavesdrop',
-            label: 'Listen to the Canal Stevedores',
-            subtitle: 'Pick up quiet dockside rumors near the potbelly stove.',
-            energyCost: 12,
-            timeAdvance: 1,
-            condition: (s) =>
-              s.flags.completed_first_shift === true &&
-              s.flags.clara_whispers_heard !== true,
-            sceneId: 'scene_cafe_whispers',
-          },
-          {
-            id: 'cafe_read_paper',
-            label: 'Order Drip Coffee & Watch the Slips',
-            subtitle: 'Rest between errands and restore a bit of stamina.',
-            cashCost: 8,
+            id: 'wait_corner',
+            label: 'Sit and wait',
+            subtitle: 'Hold the table. See if anyone comes.',
+            energyCost: 0,
             timeAdvance: 1,
             onPerform: (ctx) => {
-              ctx.adjustStat('energy', 28);
-              ctx.adjustStat('willpower', 2);
-              return 'A warm ceramic mug and an hour by the window steady your nerves.';
+              if (
+                ctx.state.flags.mom_meeting_day != null &&
+                ctx.state.day >= Number(ctx.state.flags.mom_meeting_day) &&
+                ctx.state.flags.met_mom !== true
+              ) {
+                return 'You are in the right place. She should be here.';
+              }
+              if (
+                ctx.state.flags.mom_checkin_day != null &&
+                ctx.state.day >= Number(ctx.state.flags.mom_checkin_day) &&
+                ctx.state.flags.mom_no_show !== true
+              ) {
+                return 'The corner table stays empty longer than it should.';
+              }
+              return 'You nurse a coffee and watch ferry lights smear across the glass.';
             },
           },
         ],
@@ -210,36 +503,26 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
       {
         id: 'cafe_counter',
         locationId: 'cafe',
-        name: 'Espresso Counter',
-        subtitle: 'Steam hisses behind chipped porcelain and glass pastry domes.',
-        hasEventBadge: (s) => {
-          const slot = getTimeSlot(s);
-          return (
-            slot !== 'Late Night' &&
-            s.flags.agreed_to_undercover === true &&
-            s.flags.clara_ferry_tip !== true
-          );
-        },
+        name: 'Service Counter',
+        subtitle: 'Clara’s domain.',
         actions: [
           {
-            id: 'cafe_buy_espresso',
-            label: 'Buy Iced Harbor Espresso ($14)',
-            subtitle: 'Portable roast bottle (+25 Energy from Stash anytime).',
-            cashCost: 14,
+            id: 'buy_coffee',
+            label: 'Buy a coffee',
+            subtitle: '$4. A little Energy. A little dignity.',
+            energyCost: 0,
+            cashCost: 4,
+            timeAdvance: 0,
             onPerform: (ctx) => {
-              ctx.addItem('espresso_flask', 1);
-              return 'Clara slides a capped dark-glass flask across the bar.';
+              ctx.adjustStat('energy', 8);
+              return 'Bitter, hot, and honest. Clara does not ask if you are okay.';
             },
           },
           {
-            id: 'cafe_buy_tonic',
-            label: 'Buy Mint & Bitters Vial ($22)',
-            subtitle: 'Herbal drops (+10 Willpower, -4 Suspicion from Stash).',
-            cashCost: 22,
-            onPerform: (ctx) => {
-              ctx.addItem('calming_tonic', 1);
-              return 'Tucked safely into your coat pocket.';
-            },
+            id: 'talk_clara',
+            label: 'Talk to Clara',
+            subtitle: 'Barista chatter.',
+            sceneId: 'scene_talk_clara',
           },
         ],
       },
@@ -248,133 +531,53 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
 
   iron_anchor: {
     id: 'iron_anchor',
-    districtId: 'lower_harbor',
+    districtId: 'pier_row',
     name: 'The Iron Anchor',
-    subtitle: 'Pier 9 · Backroom Bar',
+    subtitle: 'Pier 9 · Moretti’s Bar',
     description:
-      'A low-ceilinged dock bar that does not cater to tourists. Neon buzzes over dark wood.',
+      'A low room that smells like old fryer oil and kept promises. Tourists do not finish their first drink here.',
     travelTime: 1,
-    unlockHint: 'Summoned by Vincent Moretti after the loan defaults.',
+    unlockHint: 'Vincent Moretti will tell you when to come.',
     subLocations: [
       {
         id: 'anchor_booth',
         locationId: 'iron_anchor',
-        name: 'Rear Leather Booth',
-        subtitle: 'Shadowed table beneath a flickering brass lamp.',
+        name: 'Back Booth',
+        subtitle: 'Where numbers get collected.',
         hasEventBadge: (s) =>
-          s.flags.signed_loan === true && s.flags.met_moretti !== true,
+          s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
+        autoTriggerSceneId: (s) => {
+          if (s.flags.moretti_contacted === true && s.flags.met_moretti !== true) {
+            return 'scene_iron_anchor_terms';
+          }
+          return null;
+        },
         actions: [
           {
-            id: 'anchor_meet_moretti',
-            label: 'Sit Down with Vincent Moretti',
-            subtitle: 'Hear the terms on your $500,000 co-signed debt.',
-            condition: (s) =>
-              s.flags.signed_loan === true && s.flags.met_moretti !== true,
+            id: 'sit_booth',
+            label: 'Approach the back booth',
+            subtitle: 'He already knows you are here.',
+            condition: (s) => s.flags.moretti_contacted === true,
             sceneId: 'scene_iron_anchor_terms',
           },
+        ],
+      },
+      {
+        id: 'anchor_bar',
+        locationId: 'iron_anchor',
+        name: 'Bar Rail',
+        subtitle: 'Neon, scratched varnish, no questions.',
+        actions: [
           {
-            id: 'anchor_quiet_drink',
-            label: 'Sit Over Soda & Observe the Room',
-            subtitle: 'Pick up how Moretti’s collectors talk.',
-            energyCost: 10,
+            id: 'buy_whiskey',
+            label: 'Order a cheap whiskey',
+            subtitle: '$6. Does not help as much as you want.',
             cashCost: 6,
-            timeAdvance: 1,
-            condition: (s) => s.flags.agreed_to_undercover === true,
+            timeAdvance: 0,
             onPerform: (ctx) => {
-              ctx.adjustStat('skill', 2);
-              ctx.adjustStat('rep', 2);
-              return 'Watching dockside debt brokers makes Velvet Ledger clientele easier to read.';
-            },
-          },
-        ],
-      },
-    ],
-  },
-
-  harbor_office: {
-    id: 'harbor_office',
-    districtId: 'lower_harbor',
-    name: "Moretti's Backroom",
-    subtitle: 'Pier 7 · Freight Office',
-    description:
-      'A smoke-stale import office behind shuttered steel doors where Vincent Moretti tracks every dollar.',
-    travelTime: 1,
-    unlockHint: 'Agree to Vincent Moretti’s undercover arrangement.',
-    subLocations: [
-      {
-        id: 'office_desk',
-        locationId: 'harbor_office',
-        name: 'Mahogany Ledger Desk',
-        subtitle: 'Turn in salon intelligence to reduce your debt balance.',
-        hasEventBadge: (s) =>
-          (s.inventory.vault_ledger_scrap ?? 0) > 0 ||
-          (s.inventory.parent_ferry_stub ?? 0) > 0 ||
-          (s.inventory.vault_payout_ledger ?? 0) > 0,
-        actions: [
-          {
-            id: 'turn_in_cipher',
-            label: 'Deliver Torn Bar-Tab Cipher',
-            subtitle: 'Hand over table payout codes for $2,500 debt credit + $60 cash.',
-            condition: (s) => (s.inventory.vault_ledger_scrap ?? 0) > 0,
-            onPerform: (ctx) => {
-              ctx.removeItem('vault_ledger_scrap', 1);
-              ctx.adjustStat('debt', -2500);
-              ctx.adjustStat('cash', 60);
-              ctx.adjustTrust('moretti', 10);
-              return 'Moretti crosses a red line through your note. "Useful numbers, Mercer."';
-            },
-          },
-          {
-            id: 'turn_in_ferry_stub',
-            label: 'Show Torn Coastal Ferry Ticket',
-            subtitle: 'Compare coastal transit records ($1,200 debt credit).',
-            condition: (s) => (s.inventory.parent_ferry_stub ?? 0) > 0,
-            onPerform: (ctx) => {
-              ctx.removeItem('parent_ferry_stub', 1);
-              ctx.adjustStat('debt', -1200);
-              ctx.adjustStat('willpower', 6);
-              return 'At least now you have a pier and a departure hour for who burned you.';
-            },
-          },
-          {
-            id: 'turn_in_vault_sheet',
-            label: 'Deliver Coded Salon Payout Sheet',
-            subtitle: 'High-value vault evidence ($5,000 debt credit + $150 cash).',
-            condition: (s) => (s.inventory.vault_payout_ledger ?? 0) > 0,
-            onPerform: (ctx) => {
-              ctx.removeItem('vault_payout_ledger', 1);
-              ctx.adjustStat('debt', -5000);
-              ctx.adjustStat('cash', 150);
-              ctx.adjustTrust('moretti', 16);
-              return 'Moretti studies the carbon sheet twice before locking it in his safe.';
-            },
-          },
-          {
-            id: 'office_audit_scene',
-            label: 'Formal Post-Shift Briefing',
-            subtitle: 'Give Moretti an official accounting of your Velvet Ledger cover.',
-            condition: (s) =>
-              s.shiftsCompleted >= 1 && s.flags.first_audit_done !== true,
-            sceneId: 'scene_harbor_audit',
-          },
-        ],
-      },
-      {
-        id: 'office_manifests',
-        locationId: 'harbor_office',
-        name: 'Freight File Cabinets',
-        subtitle: 'Cross-reference shipping slips and learn bookmaking shorthand.',
-        actions: [
-          {
-            id: 'study_manifests',
-            label: 'Study Salon Freight Invoices',
-            subtitle: 'Sharpen your eye for coded payouts.',
-            energyCost: 15,
-            timeAdvance: 1,
-            onPerform: (ctx) => {
-              ctx.adjustStat('skill', 4);
-              ctx.adjustStat('rep', 2);
-              return 'Liquor invoice serials tell their own story once you know what Vane signs off.';
+              ctx.adjustStat('willpower', 2);
+              ctx.adjustStat('energy', -2);
+              return 'It burns. For a second the room softens.';
             },
           },
         ],
@@ -384,314 +587,65 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
 
   velvet_ledger: {
     id: 'velvet_ledger',
-    districtId: 'canal_district',
+    districtId: 'canal',
     name: 'The Velvet Ledger',
-    subtitle: 'Canal Street · Private Salon',
+    subtitle: 'Canal Street · Women-Only Salon',
     description:
-      'Helena Vane’s closed-door women-only salon. Brass sconces, roulette rails, and watchful pit stewards.',
+      'Helena Vane’s closed-door floor. Entry requires a cover identity and the willingness to keep it.',
     travelTime: 1,
-    unlockHint: 'Receive the Brass Alley Keycard from Vincent Moretti.',
+    unlockHint: 'Agree to Moretti’s terms to receive placement.',
     subLocations: [
       {
         id: 'salon_lockers',
         locationId: 'velvet_ledger',
         name: 'Staff Locker Room',
-        subtitle: 'Locker 12 bears your cover tag: VALERIE MERCER.',
-        hasEventBadge: (s) => s.flags.passed_inspection !== true,
+        subtitle: 'Cedar, mirrors, and a tag that says VALERIE MERCER.',
         actions: [
           {
-            id: 'salon_inspection',
-            label: 'Present Yourself for Matron Vane’s Inspection',
-            subtitle: 'Requires Presentation 24+ (equip cover kit in Stash).',
-            isLocked: (s, w) => {
-              const d = computeDerivedMetrics(s, w);
-              return d.presentation < 24
-                ? `Presentation ${d.presentation}/24 — equip cover kit in Stash`
-                : null;
+            id: 'change_cover',
+            label: 'Change into cover kit',
+            subtitle: 'Equip the salon uniform from your Stash first.',
+            timeAdvance: 0,
+            onPerform: (ctx) => {
+              return 'Use the Stash tab to equip blouse, skirt, heels, and the rest before inspection.';
             },
-            condition: (s) => s.flags.passed_inspection !== true,
-            sceneId: 'scene_floor_inspection',
           },
           {
-            id: 'locker_practice',
-            label: 'Vanity Mirror Posture & Pour Drill',
-            subtitle: 'Refine balance in heels and lower floor suspicion.',
-            energyCost: 14,
+            id: 'practice_poise',
+            label: 'Practice posture & pour counts',
+            subtitle: 'Grind Fem and Skill between shifts.',
+            energyCost: 10,
             timeAdvance: 1,
             onPerform: (ctx) => {
-              ctx.adjustStat('fem', 5);
-              ctx.adjustStat('skill', 4);
-              ctx.adjustStat('suspicion', -3);
+              ctx.adjustStat('fem', 4);
+              ctx.adjustStat('skill', 3);
               ctx.adjustStat('heat', 2);
-              return 'Every repetition makes the skirt and pumps feel less like a disguise.';
+              return 'You run the same motions until your hands stop arguing.';
             },
           },
         ],
       },
       {
-        id: 'salon_backbar',
+        id: 'salon_bar',
         locationId: 'velvet_ledger',
         name: 'Brass Backbar',
-        subtitle: 'Walnut shelves stacked with emerald bitters and crystal coupes.',
-        hasEventBadge: (s) =>
-          s.flags.passed_inspection === true && s.shiftsCompleted === 0,
-        isAvailable: (s) => s.flags.agreed_to_undercover === true,
+        subtitle: 'Where undercover work actually starts.',
         actions: [
           {
-            id: 'work_bar_shift',
-            label: 'Work a Backbar Shift (Valerie Mercer)',
-            subtitle:
-              'Earn shift pay toward Debt + Cash tips. Open Afternoon–Late Night.',
-            energyCost: 30,
+            id: 'work_salon_shift',
+            label: 'Work a salon shift',
+            subtitle: 'Pay down debt. Risk suspicion. Learn the room.',
+            energyCost: 22,
             timeAdvance: 1,
-            hygieneDelta: -10,
-            isLocked: (s, w) => {
-              const slot = getTimeSlot(s);
-              if (slot === 'Morning') return 'Salon floor closed during Morning hours';
-              if (s.flags.passed_inspection !== true) {
-                return 'Pass Matron Vane’s Locker Room inspection first';
-              }
-              const d = computeDerivedMetrics(s, w);
-              if (d.presentation < 24) return 'Needs Presentation 24+ to work the bar';
-              return null;
-            },
-            sceneId: 'scene_work_shift',
-          },
-        ],
-      },
-      {
-        id: 'salon_floor',
-        locationId: 'velvet_ledger',
-        name: 'Main Salon Floor',
-        subtitle: 'Velvet roulette rails and murmured high-limit tables.',
-        lockedSubtitle: 'Pass inspection & climb to Floor Server to work floor tables.',
-        hasEventBadge: (s) =>
-          s.shiftsCompleted >= 1 && getTimeSlot(s) === 'Late Night' && s.flags.afterhours_seen !== true,
-        actions: [
-          {
-            id: 'work_floor_tables',
-            label: 'Serve High-Roller Roulette Tables',
-            subtitle: 'Higher pay & tips, chance to pocket coded bar-tab intel.',
-            energyCost: 34,
-            timeAdvance: 1,
-            hygieneDelta: -12,
-            isLocked: (s, w) => {
-              const slot = getTimeSlot(s);
-              if (slot === 'Morning' || slot === 'Afternoon') {
-                return 'Main tables open Evening & Late Night only';
-              }
-              if ((w.ranks[s.rank]?.order ?? 0) < w.ranks.server.order) {
-                return 'Requires Floor Server rank';
-              }
-              return null;
-            },
+            condition: (s) => s.flags.agreed_to_undercover === true,
             onPerform: (ctx) => {
-              ctx.payShiftWage();
-              ctx.adjustStat('skill', 5);
-              ctx.adjustStat('fem', 3);
-              ctx.adjustStat('rep', 4);
-              ctx.adjustStat('heat', 5);
-              if ((ctx.state.inventory.vault_ledger_scrap ?? 0) < 2) {
-                ctx.addItem('vault_ledger_scrap', 1);
-                return 'Slipping between tables, you pocket a discarded cipher napkin beside the roulette rail.';
-              }
-              return 'Smooth tray work keeps pit stewards looking elsewhere all evening.';
-            },
-          },
-          {
-            id: 'afterhours_alley_event',
-            label: 'Investigate Midnight Service Door',
-            subtitle: 'A hooded courier waits outside after closing.',
-            condition: (s) =>
-              s.shiftsCompleted >= 1 &&
-              getTimeSlot(s) === 'Late Night' &&
-              s.flags.afterhours_seen !== true,
-            sceneId: 'scene_salon_afterhours',
-          },
-        ],
-      },
-      {
-        id: 'salon_alcoves',
-        locationId: 'velvet_ledger',
-        name: 'Curtained Alcoves',
-        subtitle: 'Upstairs velvet booths reserved for trusted dealers and hostesses.',
-        lockedSubtitle: 'Requires Velvet Table Dealer rank or higher.',
-        actions: [
-          {
-            id: 'deal_alcove_session',
-            label: 'Attend a Private Booth Session',
-            subtitle: 'Substantial payout + coded salon ledger intel.',
-            energyCost: 38,
-            timeAdvance: 1,
-            hygieneDelta: -14,
-            isLocked: (s, w) => {
-              const slot = getTimeSlot(s);
-              if (slot !== 'Evening' && slot !== 'Late Night') {
-                return 'Private alcoves open Evening & Late Night only';
-              }
-              if ((w.ranks[s.rank]?.order ?? 0) < w.ranks.dealer.order) {
-                return 'Requires Velvet Table Dealer rank';
-              }
-              return null;
-            },
-            onPerform: (ctx) => {
-              ctx.payShiftWage();
-              ctx.adjustStat('fem', 4);
-              ctx.adjustStat('skill', 5);
-              ctx.adjustStat('heat', 8);
-              ctx.adjustStat('lewd', 4);
-              ctx.addItem('vault_payout_ledger', 1);
-              return 'Behind heavy velvet drapes, you memorize and palm a carbon payout sheet.';
-            },
-          },
-        ],
-      },
-      {
-        id: 'salon_office',
-        locationId: 'velvet_ledger',
-        name: "Matron Vane's Podium",
-        subtitle: 'Check house promotion eligibility and roster standing.',
-        actions: [
-          {
-            id: 'request_promotion',
-            label: 'Request House Promotion',
-            subtitle: 'Move up Matron Vane’s payroll ladder.',
-            isLocked: (s, w) => {
-              const next = getNextRank(s, w);
-              if (!next) return 'Highest salon rank already reached';
-              if (!canPromoteRank(s, w)) {
-                const d = computeDerivedMetrics(s, w);
-                return `Needs Fem/Pres ${next.minFem} (now ${d.presentation}), Skill ${next.minSkill} (now ${s.stats.skill}), Susp <= ${next.maxSuspicion}%`;
-              }
-              return null;
-            },
-            onPerform: (ctx) => {
-              const next = getNextRank(ctx.state, ctx.world);
-              if (!next) return;
-              ctx.setRank(next.id);
-              ctx.adjustTrust('vane', 8);
-              ctx.adjustStat('rep', 6);
-              return `Matron Vane notes your new title in red ink: ${next.title} (${formatCurrency(next.shiftPay)}/shift).`;
-            },
-          },
-        ],
-      },
-    ],
-  },
-
-  canal_arcade: {
-    id: 'canal_arcade',
-    districtId: 'canal_district',
-    name: 'Maison Céleste',
-    subtitle: 'Canal Arcade · Tailor & Boutique',
-    description:
-      'A dimly lit boutique along the covered arcade specializing in silk tailoring and discreet eveningwear.',
-    travelTime: 1,
-    unlockHint: 'Unlocks alongside your Velvet Ledger placement.',
-    subLocations: [
-      {
-        id: 'arcade_fitting',
-        locationId: 'canal_arcade',
-        name: 'Velvet Fitting Booth',
-        subtitle: 'Full-length bronze mirrors and silk pins.',
-        hasEventBadge: (s) => s.flags.celeste_fitting_done !== true,
-        actions: [
-          {
-            id: 'arcade_free_fitting',
-            label: 'Claim Complimentary Silk Fitting',
-            subtitle: 'Madame Céleste has set aside a champagne silk headscarf.',
-            condition: (s) => s.flags.celeste_fitting_done !== true,
-            sceneId: 'scene_arcade_fitting',
-          },
-          {
-            id: 'arcade_tailor_poise',
-            label: 'Private Fitting & Gait Lesson ($35)',
-            subtitle: 'Pin seams cleanly and trim floor suspicion.',
-            cashCost: 35,
-            energyCost: 12,
-            timeAdvance: 1,
-            onPerform: (ctx) => {
-              ctx.adjustStat('fem', 5);
-              ctx.adjustStat('attract', 4);
-              ctx.adjustStat('suspicion', -4);
-              ctx.adjustTrust('celeste', 6);
-              return 'Céleste adjusts your hem by half an inch—enough to drop suspicion behind the bar.';
-            },
-          },
-        ],
-      },
-      {
-        id: 'arcade_showroom',
-        locationId: 'canal_arcade',
-        name: 'Silk & Jewelry Showroom',
-        subtitle: 'Spend earned pocket Cash on salon attire & spritzes.',
-        actions: [
-          {
-            id: 'buy_rosewater',
-            label: 'Buy Bergamot Mist Atomizer ($28)',
-            subtitle: 'Consumable: +20 Hygiene, +5 Attract.',
-            cashCost: 28,
-            onPerform: (ctx) => {
-              ctx.addItem('rosewater_atomizer', 1);
-              return 'Céleste wraps the slender amber vial in tissue paper.';
-            },
-          },
-          {
-            id: 'buy_wrap_top',
-            label: 'Buy Mulberry Satin Wrap Top ($165)',
-            subtitle: 'Top · +14 Fem, +9 Attract, -5 Suspicion.',
-            cashCost: 165,
-            condition: (s) => !s.wardrobe.includes('crimson_wrap_blouse'),
-            onPerform: (ctx) => {
-              ctx.unlockCloth('crimson_wrap_blouse');
-              ctx.equipCloth('crimson_wrap_blouse');
-              return 'Fitted immediately—your Stash has been updated.';
-            },
-          },
-          {
-            id: 'buy_crystal_drops',
-            label: 'Buy Cut-Crystal Drop Earrings ($130)',
-            subtitle: 'Accessory · +9 Fem, +8 Attract, -4 Suspicion.',
-            cashCost: 130,
-            condition: (s) => !s.wardrobe.includes('crystal_drops'),
-            onPerform: (ctx) => {
-              ctx.unlockCloth('crystal_drops');
-              ctx.equipCloth('crystal_drops');
-              return 'The crystal drops catch the lamplight every time you turn your head.';
-            },
-          },
-          {
-            id: 'buy_gartered_slip',
-            label: 'Buy Silk Chiffon Slip ($110)',
-            subtitle: 'Lingerie · +10 Fem, +7 Attract, -3 Suspicion.',
-            cashCost: 110,
-            condition: (s) => !s.wardrobe.includes('gartered_slip'),
-            onPerform: (ctx) => {
-              ctx.unlockCloth('gartered_slip');
-              ctx.equipCloth('gartered_slip');
-              return 'Added to your Stash under Lingerie.';
-            },
-          },
-          {
-            id: 'buy_patent_pumps',
-            label: 'Buy Patent Evening Pumps ($140)',
-            subtitle: 'Footwear (Bartender+) · +11 Fem, +7 Attract, -4 Suspicion.',
-            cashCost: 140,
-            condition: (s) => !s.wardrobe.includes('stilettos_patent'),
-            onPerform: (ctx) => {
-              ctx.unlockCloth('stilettos_patent');
-              return 'Boxed and placed into your Wardrobe Stash.';
-            },
-          },
-          {
-            id: 'buy_midi_skirt',
-            label: 'Buy Slit Velvet Midi Skirt ($185)',
-            subtitle: 'Bottom (Server+) · +13 Fem, +8 Attract, -5 Suspicion.',
-            cashCost: 185,
-            condition: (s) => !s.wardrobe.includes('pleated_midi_skirt'),
-            onPerform: (ctx) => {
-              ctx.unlockCloth('pleated_midi_skirt');
-              return 'Locked into your Wardrobe Stash for Floor Server promotion.';
+              const pay = 650;
+              ctx.adjustStat('debt', -pay);
+              ctx.adjustStat('cash', 40);
+              ctx.adjustStat('skill', 2);
+              ctx.adjustStat('hygiene', -10);
+              ctx.state.shiftsCompleted += 1;
+              return `Shift logged. $${pay.toLocaleString('en-US')} applied to debt. Tips in pocket.`;
             },
           },
         ],

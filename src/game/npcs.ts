@@ -1,72 +1,101 @@
 import type {NpcDefinition} from '../engine/types';
 
 export const NPCS: Record<string, NpcDefinition> = {
+  mom: {
+    id: 'mom',
+    name: 'Mom',
+    role: 'Estranged Parent',
+    initial: 'M',
+    accentColor: '#f0a0c0',
+    bio: 'Andrew has not seen her in years. The texts sound careful. The café meeting will decide what that means.',
+    scheduleSummary: ['By arrangement', 'Harborview Café'],
+    talkSceneId: 'scene_cafe_meeting',
+    presence: [
+      {
+        locationId: 'cafe',
+        subLocationId: 'cafe_corner',
+        timeSlots: ['Afternoon', 'Evening'],
+        condition: (s) =>
+          s.flags.mom_meeting_day != null &&
+          s.day >= Number(s.flags.mom_meeting_day) &&
+          s.flags.met_mom !== true,
+        statusText: 'Waiting at the corner table by the rainy window',
+      },
+    ],
+    getQuestHint: (s) => {
+      if (s.flags.met_mom === true && s.flags.mom_no_show !== true) {
+        if (s.flags.mom_checkin_day != null && s.day < Number(s.flags.mom_checkin_day)) {
+          return `Check in with Mom at the café on Day ${s.flags.mom_checkin_day}.`;
+        }
+        if (s.flags.mom_checkin_day != null && s.day >= Number(s.flags.mom_checkin_day)) {
+          return 'Mom asked to meet again at Harborview Café.';
+        }
+      }
+      if (s.flags.mom_meeting_day != null && s.flags.met_mom !== true) {
+        return `Meet Mom at Harborview Café on Day ${s.flags.mom_meeting_day}.`;
+      }
+      return null;
+    },
+  },
+
   moretti: {
     id: 'moretti',
     name: 'Vincent Moretti',
-    role: 'Creditor · Harbor Office',
+    role: 'Creditor · Iron Anchor',
     initial: 'V',
-    accentColor: '#ff6b9d',
-    bio: 'Patient, impeccably tailored lender who buys bad paper and turns debtors into assets.',
-    scheduleSummary: ['Afternoon – Late Night', 'Pier 7 Backroom / Iron Anchor'],
-    talkSceneId: 'scene_talk_moretti',
+    accentColor: '#c8a45a',
+    bio: 'Owns the note Andrew co-signed. Collects quietly until he does not.',
+    scheduleSummary: ['Afternoon – Late Night', 'Iron Anchor · Pier 9'],
+    talkSceneId: 'scene_iron_anchor_terms',
     presence: [
       {
         locationId: 'iron_anchor',
         subLocationId: 'anchor_booth',
+        timeSlots: ['Afternoon', 'Evening', 'Late Night'],
         condition: (s) =>
-          s.flags.signed_loan === true && s.flags.agreed_to_undercover !== true,
-        statusText: 'Waiting in the back booth with your co-signed file open',
+          s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
+        statusText: 'Back booth. Folder open. Whiskey untouched.',
       },
       {
-        locationId: 'harbor_office',
-        subLocationId: 'office_desk',
+        locationId: 'iron_anchor',
+        subLocationId: 'anchor_booth',
         timeSlots: ['Afternoon', 'Evening', 'Late Night'],
         condition: (s) => s.flags.agreed_to_undercover === true,
-        statusText: 'Auditing harbor manifests behind shuttered steel blinds',
+        statusText: 'Checking collections on a scratched tablet',
       },
     ],
     getQuestHint: (s) => {
-      if (s.flags.agreed_to_undercover !== true) {
-        if (s.flags.signed_loan === true && s.flags.parent_vanished === true) {
-          return 'Meet Moretti at The Iron Anchor (Pier 9) to settle terms.';
-        }
-        return null;
+      if (s.flags.agreed_to_undercover === true) {
+        return 'Work the undercover placement and keep Moretti fed with usable intel.';
       }
-      if ((s.inventory.vault_ledger_scrap ?? 0) > 0 || (s.inventory.vault_payout_ledger ?? 0) > 0) {
-        return 'Bring recovered Salon intel to Pier 7 Backroom for debt credit.';
+      if (s.flags.moretti_deadline_day != null && s.flags.met_moretti !== true) {
+        return `Meet Moretti at The Iron Anchor before Day ${s.flags.moretti_deadline_day}, or his people collect another way.`;
       }
-      if (s.shiftsCompleted === 0) {
-        return 'Work your first shift at The Velvet Ledger under "Valerie Mercer".';
-      }
-      return 'Feed salon payout intel to Moretti to cut down the $500k principal.';
+      return null;
     },
   },
 
-  vane: {
-    id: 'vane',
-    name: 'Helena Vane',
-    role: 'Matron · The Velvet Ledger',
-    initial: 'H',
-    accentColor: '#d4a5ff',
-    bio: 'Ice-calm proprietor of Canal Street’s private women-only salon. Tolerates zero clumsiness.',
-    scheduleSummary: ['Evening & Late Night', 'The Velvet Ledger'],
-    talkSceneId: 'scene_talk_vane',
+  derek: {
+    id: 'derek',
+    name: 'Derek',
+    role: 'Shift Lead · Harbor Slice',
+    initial: 'D',
+    accentColor: '#ff8a5b',
+    bio: 'Runs the Friday rush like a war. Pays in cash and leftover slices.',
+    scheduleSummary: ['Morning – Evening', 'Harbor Slice'],
+    talkSceneId: 'scene_talk_derek',
     presence: [
       {
-        locationId: 'velvet_ledger',
-        subLocationId: 'salon_office',
-        timeSlots: ['Evening', 'Late Night'],
-        condition: (s) => s.flags.agreed_to_undercover === true,
-        statusText: 'Inspecting evening shift ledgers near the velvet curtain',
+        locationId: 'pizza_job',
+        subLocationId: 'slice_counter',
+        timeSlots: ['Morning', 'Afternoon', 'Evening'],
+        weekdaysOnly: true,
+        statusText: 'Barking ticket times over the heat lamps',
       },
     ],
     getQuestHint: (s) => {
-      if (s.flags.agreed_to_undercover !== true) return null;
-      if (s.flags.passed_inspection !== true) {
-        return 'Reach Presentation 24 (wear cover kit) and report to the Locker Room.';
-      }
-      return 'Maintain low suspicion and advance through Matron Vane’s house ranks.';
+      if (s.flags.agreed_to_undercover === true) return null;
+      return 'Pick up pizza shifts for cash while the rest of your life catches fire.';
     },
   },
 
@@ -76,7 +105,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     role: 'Barista · Harborview Café',
     initial: 'C',
     accentColor: '#00d4aa',
-    bio: 'Sharp-eyed café regular who notices every ferry passenger and Canal Street rumor.',
+    bio: 'Remembers regulars and notices when someone looks like they have not slept.',
     scheduleSummary: ['Morning – Evening', 'Harborview Café'],
     talkSceneId: 'scene_talk_clara',
     presence: [
@@ -84,75 +113,9 @@ export const NPCS: Record<string, NpcDefinition> = {
         locationId: 'cafe',
         subLocationId: 'cafe_counter',
         timeSlots: ['Morning', 'Afternoon', 'Evening'],
-        statusText: 'Pulling espresso shots beside the rain-streaked glass',
+        statusText: 'Pulling shots and wiping the same stretch of bar',
       },
     ],
-    getQuestHint: (s) => {
-      if (s.flags.signed_loan === true && s.flags.parent_vanished !== true) {
-        return 'Head back to Your Apartment to rest after the signing.';
-      }
-      if (s.flags.agreed_to_undercover === true && !s.flags.clara_ferry_tip) {
-        return 'Talk to Clara during Morning–Evening about Canal Street ferries.';
-      }
-      return null;
-    },
-  },
-
-  nadia: {
-    id: 'nadia',
-    name: 'Nadia Novak',
-    role: 'Senior Dealer · Velvet Ledger',
-    initial: 'N',
-    accentColor: '#ffb347',
-    bio: 'Veteran card dealer who knows every blind spot of the salon floor—for the right price.',
-    scheduleSummary: ['Afternoon – Late Night', 'Salon Locker Room / Floor'],
-    talkSceneId: 'scene_talk_nadia',
-    presence: [
-      {
-        locationId: 'velvet_ledger',
-        subLocationId: 'salon_lockers',
-        timeSlots: ['Afternoon', 'Evening'],
-        condition: (s) => s.flags.agreed_to_undercover === true,
-        statusText: 'Fixing her French cuffs in front of the gilt corridor mirror',
-      },
-      {
-        locationId: 'velvet_ledger',
-        subLocationId: 'salon_floor',
-        timeSlots: ['Late Night'],
-        condition: (s) => s.flags.passed_inspection === true,
-        statusText: 'Dealing quiet high-limit hands by the corner roulette rail',
-      },
-    ],
-    getQuestHint: (s) => {
-      if (s.flags.passed_inspection !== true) return null;
-      return 'Talk with Nadia in the Locker Room to learn how to slip past pit stewards.';
-    },
-  },
-
-  celeste: {
-    id: 'celeste',
-    name: 'Madame Céleste',
-    role: 'Clothier · Maison Céleste',
-    initial: 'M',
-    accentColor: '#e598ff',
-    bio: 'Discreet Canal Arcade tailor dressing actors, socialites, and people changing lives.',
-    scheduleSummary: ['Morning – Evening', 'Canal Arcade'],
-    talkSceneId: 'scene_talk_celeste',
-    presence: [
-      {
-        locationId: 'canal_arcade',
-        subLocationId: 'arcade_fitting',
-        timeSlots: ['Morning', 'Afternoon', 'Evening'],
-        condition: (s) => s.flags.agreed_to_undercover === true,
-        statusText: 'Steaming silk lapels beside the velvet fitting curtain',
-      },
-    ],
-    getQuestHint: (s) => {
-      if (s.flags.agreed_to_undercover !== true) return null;
-      if (s.flags.celeste_fitting_done !== true) {
-        return 'Visit Maison Céleste Fitting Booth for a complimentary silk fitting.';
-      }
-      return 'Spend Cash tips at Maison Céleste to boost Fem & lower Suspicion.';
-    },
+    getQuestHint: () => null,
   },
 };
