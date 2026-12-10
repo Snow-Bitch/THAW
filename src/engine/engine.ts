@@ -110,6 +110,7 @@ export function renderPassage(
     tags: passage.tags,
     paragraphs,
     choices,
+    inputPrompt: passage.inputPrompt,
   };
 }
 
@@ -157,6 +158,70 @@ export function applyChoice(
 
   // 4. Auto-check rank promotion if flagged or eligible? Let's keep promotions explicit via promoteIfEligible() or manual promote button, so narrative beats stay tight.
   working.lastChanges = allChanges;
+  return working;
+}
+
+/**
+ * Properly capitalizes a name (first letter of each word uppercase, rest lowercase).
+ * Handles simple multi-word names and trims whitespace.
+ */
+export function normalizePlayerName(raw: string): string {
+  return raw
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+/**
+ * Handles a text-input prompt submission: writes the normalized value into flags,
+ * then transitions to the configured next passage (running its onEnter if any).
+ */
+export function applyTextInput(
+  state: PlayerState,
+  field: string,
+  rawValue: string,
+  nextPassageId: string,
+  passages: Record<string, Passage>,
+  world: WorldConfig,
+): PlayerState {
+  const normalized = normalizePlayerName(rawValue);
+  if (!normalized) {
+    return state; // ignore empty submissions
+  }
+
+  let working: PlayerState = {
+    ...state,
+    flags: {
+      ...state.flags,
+      [field]: normalized,
+    },
+    lastChanges: [`Name set to ${normalized}`],
+  };
+
+  const targetId = passages[nextPassageId] ? nextPassageId : state.currentPassageId;
+  const visitCount = (working.visitedCounts[targetId] ?? 0) + 1;
+
+  working = {
+    ...working,
+    currentPassageId: targetId,
+    history: [...working.history, targetId],
+    visitedCounts: {
+      ...working.visitedCounts,
+      [targetId]: visitCount,
+    },
+  };
+
+  const targetPassage = passages[targetId];
+  if (targetPassage?.onEnter) {
+    const afterEnter = executeEffects(targetPassage.onEnter, working, world);
+    working = {
+      ...afterEnter.nextState,
+      lastChanges: [...(working.lastChanges || []), ...afterEnter.changes],
+    };
+  }
+
   return working;
 }
 

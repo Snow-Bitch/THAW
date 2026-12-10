@@ -99,6 +99,15 @@ export interface Choice {
   showWhenLocked?: boolean;
 }
 
+export interface PassageInputPrompt {
+  /** Flag key to write the entered value into (e.g. "playerName") */
+  field: string;
+  /** Passage to go to after the player confirms the input */
+  nextPassageId: string;
+  placeholder?: string;
+  buttonLabel?: string;
+}
+
 export interface Passage {
   id: string;
   title: string;
@@ -106,6 +115,8 @@ export interface Passage {
   sceneImage?: string;
   tags: string[];
   onEnter?: string;
+  /** When present, the UI shows a text input instead of (or above) normal choices */
+  inputPrompt?: PassageInputPrompt;
   blocks: ContentBlock[];
   choices: Choice[];
 }
@@ -150,6 +161,7 @@ export interface RenderedPassage {
   tags: string[];
   paragraphs: string[];
   choices: RenderedChoice[];
+  inputPrompt?: PassageInputPrompt;
 }
 
 export interface SaveSlotData {

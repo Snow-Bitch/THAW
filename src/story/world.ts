@@ -3,18 +3,18 @@ import type {WorldConfig} from '../engine/types';
 export const WORLD_CONFIG: WorldConfig = {
   title: 'Velvet Ledger',
   subtitle: 'An Undercover Noir Interactive Fiction Engine',
-  startPassageId: 'opening_note',
+  startPassageId: 'cafe_waiting',
   initialStats: {
-    debt: 48500,
-    suspicion: 14,
-    femininity: 12,
-    skill: 15,
-    willpower: 62,
-    heat: 10,
+    debt: 0,
+    suspicion: 0,
+    femininity: 8,
+    skill: 12,
+    willpower: 70,
+    heat: 5,
   },
   initialRank: 'outsider',
   initialDay: 1,
-  initialShift: 'Evening',
+  initialShift: 'Afternoon',
   initialEquipped: {
     top: 'worn_trench_shirt',
     bottom: 'charcoal_slacks',
@@ -25,13 +25,12 @@ export const WORLD_CONFIG: WorldConfig = {
     'charcoal_slacks',
     'scuffed_oxford_shoes',
   ],
-  initialInventory: {
-    promissory_note: 1,
-  },
+  initialInventory: {},
   initialFlags: {
-    prologue_started: true,
+    prologue_started: false,
     checked_clinic_records: false,
     cover_name: 'Valerie Mercer',
+    playerName: '',
   },
 
   ranks: {

@@ -169,6 +169,7 @@ export function parseTweeStory(source: string): Record<string, Passage> {
     let location: string | undefined;
     let sceneImage: string | undefined;
     let onEnter: string | undefined;
+    let inputPrompt: Passage['inputPrompt'] | undefined;
 
     const bodyLines: string[] = [];
     const choices: Choice[] = [];
@@ -191,6 +192,24 @@ export function parseTweeStory(source: string): Record<string, Passage> {
         }
         if (trimmed.startsWith('@onEnter:')) {
           onEnter = trimmed.slice(9).trim();
+          continue;
+        }
+        // @input: fieldName -> nextPassageId | optional placeholder | optional button label
+        if (trimmed.startsWith('@input:')) {
+          const rest = trimmed.slice(7).trim();
+          const parts = rest.split('|').map((s) => s.trim());
+          const head = parts[0] ?? '';
+          const arrowIdx = head.indexOf('->');
+          if (arrowIdx !== -1) {
+            const field = head.slice(0, arrowIdx).trim();
+            const nextPassageId = head.slice(arrowIdx + 2).trim();
+            inputPrompt = {
+              field,
+              nextPassageId,
+              placeholder: parts[1] || 'Enter your first name…',
+              buttonLabel: parts[2] || 'Confirm',
+            };
+          }
           continue;
         }
       }
@@ -218,6 +237,7 @@ export function parseTweeStory(source: string): Record<string, Passage> {
       sceneImage,
       tags: currentHeader.tags,
       onEnter,
+      inputPrompt,
       blocks,
       choices,
     };

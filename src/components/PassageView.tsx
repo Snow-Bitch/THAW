@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState, FormEvent} from 'react';
 import {ChevronRight, Lock} from 'lucide-react';
 import type {Choice, RenderedPassage} from '../engine/types';
 
@@ -6,15 +6,18 @@ interface PassageViewProps {
   passage: RenderedPassage;
   lastChanges: string[];
   onSelectChoice: (choice: Choice) => void;
+  onSubmitTextInput?: (field: string, value: string, nextPassageId: string) => void;
 }
 
 export function PassageView({
   passage,
   lastChanges,
   onSelectChoice,
+  onSubmitTextInput,
 }: PassageViewProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [lastImgSrc, setLastImgSrc] = useState<string | undefined>(passage.sceneImage);
+  const [inputValue, setInputValue] = useState('');
 
   if (passage.sceneImage !== lastImgSrc) {
     setLastImgSrc(passage.sceneImage);
@@ -22,6 +25,19 @@ export function PassageView({
   }
 
   let availableCounter = 0;
+
+  const handleInputSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!passage.inputPrompt || !onSubmitTextInput) return;
+    const trimmed = inputValue.trim();
+    if (!trimmed) return;
+    onSubmitTextInput(
+      passage.inputPrompt.field,
+      trimmed,
+      passage.inputPrompt.nextPassageId,
+    );
+    setInputValue('');
+  };
 
   return (
     <article
@@ -73,6 +89,40 @@ export function PassageView({
         >
           {lastChanges.join(' · ')}
         </div>
+      )}
+
+      {/* Diegetic Text Input (e.g. player naming) */}
+      {passage.inputPrompt && (
+        <form
+          onSubmit={handleInputSubmit}
+          className="mt-7 pt-5 border-t border-[#DCDCDC] dark:border-[#2E2E2E]"
+        >
+          <label
+            htmlFor="passage-text-input"
+            className="block text-sm font-medium text-[#5E5E5E] dark:text-[#9E9E9E] mb-2"
+          >
+            {passage.inputPrompt.placeholder || 'Enter your response…'}
+          </label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              id="passage-text-input"
+              type="text"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder={passage.inputPrompt.placeholder || '…'}
+              autoComplete="given-name"
+              autoFocus
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded border border-[#D4D4D4] dark:border-[#333333] bg-white dark:bg-[#191919] text-[#111111] dark:text-[#F2F2F2] font-sans text-[15px] focus:outline-none focus:ring-2 focus:ring-[#2457B3] dark:focus:ring-[#6897E8] focus:border-transparent"
+            />
+            <button
+              type="submit"
+              disabled={!inputValue.trim()}
+              className="min-h-[44px] px-5 py-2.5 rounded bg-[#2457B3] dark:bg-[#3B6FD4] hover:bg-[#1A3F8A] dark:hover:bg-[#4A7DE0] disabled:opacity-40 disabled:cursor-not-allowed text-white font-sans text-[15px] font-medium transition-colors"
+            >
+              {passage.inputPrompt.buttonLabel || 'Confirm'}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* SugarCube-Style Choice Links */}

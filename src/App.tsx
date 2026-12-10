@@ -6,6 +6,7 @@ import {type DossierTab, StatusSidebar} from './components/StatusSidebar';
 import {TitleScreen} from './components/TitleScreen';
 import {
   applyChoice,
+  applyTextInput,
   createInitialState,
   deleteLocalSlot,
   equipClothingItem,
@@ -126,6 +127,25 @@ export default function App() {
       setUndoStack((prev) => [...prev.slice(-19), playerState]);
       setRedoStack([]);
       const next = applyChoice(playerState, choice, STORY_PASSAGES, WORLD_CONFIG);
+      setPlayerState(next);
+      persistAutosave(next);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [persistAutosave, playerState],
+  );
+
+  const handleSubmitTextInput = useCallback(
+    (field: string, value: string, nextPassageId: string) => {
+      setUndoStack((prev) => [...prev.slice(-19), playerState]);
+      setRedoStack([]);
+      const next = applyTextInput(
+        playerState,
+        field,
+        value,
+        nextPassageId,
+        STORY_PASSAGES,
+        WORLD_CONFIG,
+      );
       setPlayerState(next);
       persistAutosave(next);
       window.scrollTo({top: 0, behavior: 'smooth'});
@@ -356,6 +376,7 @@ export default function App() {
           passage={renderedPassage}
           lastChanges={playerState.lastChanges}
           onSelectChoice={handleSelectChoice}
+          onSubmitTextInput={handleSubmitTextInput}
         />
       </main>
 
