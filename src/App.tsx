@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Menu,
   Moon,
@@ -101,6 +101,42 @@ export default function App() {
       setActiveView('phone');
     }
   }, [phase, gameState.flags.must_check_phone, activeView]);
+
+  // Soft chime when a new unread text arrives
+  const prevUnreadRef = useRef(0);
+  useEffect(() => {
+    if (phase !== 'playing') {
+      prevUnreadRef.current = getTotalUnreadMessages(gameState);
+      return;
+    }
+    const unread = getTotalUnreadMessages(gameState);
+    if (unread > prevUnreadRef.current) {
+      try {
+        const Ctx = window.AudioContext || (window as unknown as {webkitAudioContext: typeof AudioContext}).webkitAudioContext;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        const playTone = (freq: number, start: number, dur: number) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now + start);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + start);
+          osc.stop(now + start + dur + 0.02);
+        };
+        playTone(880, 0, 0.12);
+        playTone(1174.66, 0.1, 0.16);
+        window.setTimeout(() => void ctx.close(), 500);
+      } catch {
+        // Audio may be blocked until a user gesture; ignore.
+      }
+    }
+    prevUnreadRef.current = unread;
+  }, [phase, gameState]);
 
 
   useEffect(() => {
@@ -394,21 +430,39 @@ export default function App() {
   const handleMarkPhoneRead = useCallback(
     (contactId: string) => {
       let next = markPhoneThreadRead(gameState, contactId, GAME_WORLD);
+      // Reading Moretti's text only marks it seen — dread plays after leaving Phone.
       if (
         contactId === 'moretti' &&
-        next.flags.moretti_dread_done !== true &&
         next.flags.moretti_contacted === true &&
-        GAME_WORLD.scenes.scene_moretti_dread
+        next.flags.moretti_dread_done !== true
       ) {
-        next = startScene(next, 'scene_moretti_dread', GAME_WORLD);
-        setActiveView('location');
+        next = {
+          ...next,
+          flags: {...next.flags, moretti_text_read: true},
+        };
       }
       if (next !== gameState) {
-        commitTransition(next);
+        commitTransition(next, false);
       }
     },
     [commitTransition, gameState],
   );
+
+  const handleClosePhone = useCallback(() => {
+    let next = gameState;
+    if (
+      next.flags.moretti_contacted === true &&
+      next.flags.moretti_text_read === true &&
+      next.flags.moretti_dread_done !== true &&
+      GAME_WORLD.scenes.scene_moretti_dread
+    ) {
+      next = startScene(next, 'scene_moretti_dread', GAME_WORLD);
+      commitTransition(next);
+      setActiveView('location');
+      return;
+    }
+    setActiveView('location');
+  }, [commitTransition, gameState]);
 
   const handleSendPhoneReply = useCallback(
     (contactId: string, replyId: string) => {
@@ -535,19 +589,19 @@ export default function App() {
         </div>
       )}
 
-      {/* Mobile Compact Header Bar */}
-      <div className="lg:hidden sticky top-0 z-30 h-13 px-4 bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+      {/* Top bar — phone always reachable */}
+      <div className="sticky top-0 z-30 h-13 px-4 bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 lg:pl-6">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label="Open sidebar"
-            className="min-h-[34px] min-w-[34px] rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-default)] inline-flex items-center justify-center cursor-pointer"
+            className="lg:hidden min-h-[34px] min-w-[34px] rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-default)] inline-flex items-center justify-center cursor-pointer"
           >
             <Menu className="w-4 h-4" aria-hidden="true" />
           </button>
           <span className="font-display text-lg font-bold truncate">
-            Velvet Ledger
+            The House Always Wins
           </span>
         </div>
 
@@ -559,11 +613,12 @@ export default function App() {
             type="button"
             onClick={() => handleSelectView('phone')}
             aria-label="Phone"
-            className="min-h-[32px] px-2 rounded-[6px] bg-[var(--bg-card)] border border-[var(--border-default)] inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[32px] px-2.5 rounded-[6px] bg-[var(--bg-card)] border border-[var(--border-default)] inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--accent-primary)]"
           >
             <Smartphone className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            <span className="hidden sm:inline font-medium">Phone</span>
             {unreadMessages > 0 && (
-              <span className="text-[var(--accent-secondary)] font-bold">
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent-secondary)] text-white text-[10px] font-bold inline-flex items-center justify-center">
                 {unreadMessages}
               </span>
             )}
@@ -635,7 +690,7 @@ export default function App() {
             onMarkRead={handleMarkPhoneRead}
             onSendReply={handleSendPhoneReply}
             onSendCustom={handleSendCustomPhone}
-            onClose={() => setActiveView('location')}
+            onClose={handleClosePhone}
           />
         )}
 

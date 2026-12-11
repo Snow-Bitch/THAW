@@ -65,6 +65,7 @@ export const GAME_WORLD: GameWorld = {
     mom_no_show: false,
     mom_blocked: false,
     moretti_contacted: false,
+    moretti_text_read: false,
     must_check_phone: false,
     moretti_dread_done: false,
     mom_identified: false,
