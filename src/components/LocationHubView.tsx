@@ -7,6 +7,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
 import {
   formatCurrency,
   getNpcsAtLocation,
@@ -56,18 +57,21 @@ export function LocationHubView({
             <button
               type="button"
               onClick={onOpenMap}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer transition-colors"
+              className="pressable inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--accent-primary)] cursor-pointer"
             >
               <span>{district?.name ?? 'Downtown'}</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-            <button
+            <motion.button
+              data-motion="true"
               type="button"
               onClick={onOpenMap}
-              className="inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-[8px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-xs font-semibold cursor-pointer hover:opacity-90"
+              whileHover={{scale: 1.02}}
+              whileTap={{scale: 0.96}}
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-[8px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-xs font-semibold cursor-pointer hover:opacity-90 shadow-sm"
             >
               Travel · City Map
-            </button>
+            </motion.button>
           </div>
 
           <span className="text-xs text-[var(--text-muted)] tabular-nums">
@@ -124,11 +128,14 @@ export function LocationHubView({
         {npcsHere.length > 0 && (
           <div className="pt-2 flex flex-wrap gap-2">
             {npcsHere.map(({npc, statusText}) => (
-              <button
+              <motion.button
+              data-motion="true"
                 key={npc.id}
                 type="button"
                 onClick={() => onTalkNpc(npc.id)}
-                className="group px-3 py-2 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-tertiary)]/50 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                whileHover={{y: -1.5, scale: 1.01}}
+                whileTap={{scale: 0.97}}
+                className="group px-3 py-2 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-tertiary)]/50 flex items-center gap-2.5 text-left cursor-pointer"
               >
                 <span
                   className="w-7 h-7 rounded-[7px] flex items-center justify-center text-xs font-bold text-[#0a0a0f] shrink-0"
@@ -148,49 +155,58 @@ export function LocationHubView({
                     {statusText}
                   </div>
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         )}
       </header>
 
       {/* Subtle Activity Feedback Banner */}
-      {state.lastActivity && (
-        <div className="px-4 py-3 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-xs font-semibold text-[var(--accent-primary)]">
-              {state.lastActivity.title}
+      <AnimatePresence mode="wait">
+        {state.lastActivity && (
+          <motion.div
+            key={`${state.lastActivity.title}-${state.lastActivity.body}`}
+            initial={{opacity: 0, y: -6}}
+            animate={{opacity: 1, y: 0}}
+            exit={{opacity: 0, y: -6}}
+            transition={{duration: 0.18}}
+            className="px-4 py-3 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-semibold text-[var(--accent-primary)]">
+                {state.lastActivity.title}
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {state.lastActivity.body}
+              </p>
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {state.lastActivity.body}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {state.lastActivity.changes.map((ch, idx) => (
-              <span
-                key={`${ch.label}-${idx}`}
-                className={`px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums ${
-                  ch.tone === 'positive'
-                    ? 'bg-[var(--accent-tertiary)]/15 text-[var(--accent-tertiary)]'
-                    : ch.tone === 'negative'
-                      ? 'bg-[var(--accent-danger)]/15 text-[var(--accent-danger)]'
-                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)]'
-                }`}
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {state.lastActivity.changes.map((ch, idx) => (
+                <span
+                  key={`${ch.label}-${idx}`}
+                  className={`px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums ${
+                    ch.tone === 'positive'
+                      ? 'bg-[var(--accent-tertiary)]/15 text-[var(--accent-tertiary)]'
+                      : ch.tone === 'negative'
+                        ? 'bg-[var(--accent-danger)]/15 text-[var(--accent-danger)]'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {ch.label} {ch.delta}
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={onDismissToast}
+                aria-label="Dismiss status notice"
+                className="pressable ml-1 px-2 py-0.5 rounded text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                {ch.label} {ch.delta}
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={onDismissToast}
-              aria-label="Dismiss status notice"
-              className="ml-1 px-2 py-0.5 rounded text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      )}
+                ×
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Room / Sub-Location Card Grid */}
       <section aria-label={`${location.name} rooms`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -201,16 +217,20 @@ export function LocationHubView({
           const roomNpcs = npcsHere.filter((n) => n.subLocationId === sub.id);
 
           return (
-            <button
+            <motion.button
+              data-motion="true"
               key={sub.id}
               type="button"
               disabled={!isAvailable}
               onClick={() => onSelectSubLocation(isSelected ? null : sub.id)}
-              className={`group text-left p-4 rounded-[12px] border transition-all flex flex-col gap-2 min-h-[108px] ${
+              whileHover={isAvailable ? {y: -2} : undefined}
+              whileTap={isAvailable ? {scale: 0.98} : undefined}
+              transition={{duration: 0.14}}
+              className={`group text-left p-4 rounded-[12px] border flex flex-col gap-2 min-h-[108px] ${
                 !isAvailable
                   ? 'bg-[var(--bg-card)]/50 border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
                   : isSelected
-                    ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] shadow-[0_0_20px_rgba(212,165,255,0.12)] cursor-pointer'
+                    ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] shadow-[0_0_20px_rgba(212,165,255,0.14)] cursor-pointer'
                     : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)] cursor-pointer'
               }`}
             >
@@ -250,94 +270,105 @@ export function LocationHubView({
                   </div>
                 )}
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </section>
 
       {/* Selected Room Action Panel */}
-      {activeSub && (
-        <section
-          aria-label={`${activeSub.name} actions`}
-          className="p-5 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-default)] space-y-4"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                {activeSub.name}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {activeSub.subtitle}
-              </p>
+      <AnimatePresence mode="wait">
+        {activeSub && (
+          <motion.section
+            key={activeSub.id}
+            initial={{opacity: 0, y: 8}}
+            animate={{opacity: 1, y: 0}}
+            exit={{opacity: 0, y: 6}}
+            transition={{duration: 0.18}}
+            aria-label={`${activeSub.name} actions`}
+            className="p-5 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-default)] space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                  {activeSub.name}
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {activeSub.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectSubLocation(null)}
+                className="pressable px-2.5 py-1 rounded-[6px] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] cursor-pointer"
+              >
+                Close
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onSelectSubLocation(null)}
-              className="px-2.5 py-1 rounded-[6px] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {activeSub.actions
-              .filter((act) => (act.condition ? act.condition(state, world) : true))
-              .map((act) => {
-                const lockReason = getRoomActionLockReason(state, act, world);
-                const disabled = lockReason !== null;
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {activeSub.actions
+                .filter((act) => (act.condition ? act.condition(state, world) : true))
+                .map((act) => {
+                  const lockReason = getRoomActionLockReason(state, act, world);
+                  const disabled = lockReason !== null;
 
-                return (
-                  <button
-                    key={act.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onPerformAction(act)}
-                    className={`text-left p-3.5 rounded-[10px] border transition-colors flex flex-col justify-between gap-2 ${
-                      disabled
-                        ? 'bg-[var(--bg-tertiary)]/50 border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
-                        : 'bg-[var(--bg-tertiary)] border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-primary)]/60 cursor-pointer'
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="text-sm font-semibold text-[var(--text-primary)]">
-                        {act.label}
+                  return (
+                    <motion.button
+              data-motion="true"
+                      key={act.id}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => onPerformAction(act)}
+                      whileHover={!disabled ? {y: -1.5, scale: 1.005} : undefined}
+                      whileTap={!disabled ? {scale: 0.98} : undefined}
+                      transition={{duration: 0.13}}
+                      className={`text-left p-3.5 rounded-[10px] border flex flex-col justify-between gap-2 ${
+                        disabled
+                          ? 'bg-[var(--bg-tertiary)]/50 border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
+                          : 'bg-[var(--bg-tertiary)] border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-primary)]/60 cursor-pointer'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="text-sm font-semibold text-[var(--text-primary)]">
+                          {act.label}
+                        </div>
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          {act.subtitle}
+                        </p>
                       </div>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        {act.subtitle}
-                      </p>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] tabular-nums">
-                      {act.energyCost ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--accent-warning)]">
-                          <Zap className="w-3 h-3" aria-hidden="true" />
-                          -{act.energyCost} Energy
-                        </span>
-                      ) : null}
-                      {act.cashCost ? (
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--accent-tertiary)]">
-                          {formatCurrency(act.cashCost)}
-                        </span>
-                      ) : null}
-                      {act.timeAdvance ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--text-secondary)]">
-                          <Clock className="w-3 h-3" aria-hidden="true" />
-                          +{act.timeAdvance} Slot
-                        </span>
-                      ) : null}
-                      {lockReason && (
-                        <span className="inline-flex items-center gap-1 text-[var(--accent-danger)] font-medium">
-                          <Lock className="w-3 h-3" aria-hidden="true" />
-                          {lockReason}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-          </div>
-        </section>
-      )}
+                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] tabular-nums">
+                        {act.energyCost ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--accent-warning)]">
+                            <Zap className="w-3 h-3" aria-hidden="true" />
+                            -{act.energyCost} Energy
+                          </span>
+                        ) : null}
+                        {act.cashCost ? (
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--accent-tertiary)]">
+                            {formatCurrency(act.cashCost)}
+                          </span>
+                        ) : null}
+                        {act.timeAdvance ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--text-secondary)]">
+                            <Clock className="w-3 h-3" aria-hidden="true" />
+                            +{act.timeAdvance} Slot
+                          </span>
+                        ) : null}
+                        {lockReason && (
+                          <span className="inline-flex items-center gap-1 text-[var(--accent-danger)] font-medium">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            {lockReason}
+                          </span>
+                        )}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

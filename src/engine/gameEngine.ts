@@ -946,7 +946,7 @@ export function rewindToMorettiFriday(state: GameState): GameState {
   draft.flags.early_bad_ending = false;
   draft.flags.met_moretti = false;
   draft.currentLocationId = 'apartment';
-  draft.currentSubLocationId = 'apt_room';
+  draft.selectedSubLocationId = 'apt_room';
   if (!draft.unlockedLocationIds.includes('iron_anchor')) {
     draft.unlockedLocationIds = [...draft.unlockedLocationIds, 'iron_anchor'];
   }
@@ -1481,6 +1481,9 @@ export function markPhoneThreadRead(
   if (draft.phone[contactId]) {
     draft.phone[contactId].unread = 0;
   }
+  if (draft.flags.pending_phone_contact === contactId) {
+    draft.flags.pending_phone_contact = '';
+  }
   // Opening a thread clears the one-shot force-open. Story rails still block
   // other actions until required replies are done (see getUrgentObligation).
   if (draft.flags.must_check_phone === true) {
@@ -1558,7 +1561,10 @@ export function sendCustomPhoneMessage(
   });
   thread.unread = 0;
 
-  if (contactId === 'parent_number') {
+  if (
+    contactId === 'parent_number' ||
+    (contactId === 'mom' && draft.flags.mom_blocked === true)
+  ) {
     thread.messages.push({
       id: `sys_${Date.now()}_${thread.messages.length}`,
       sender: 'system',
