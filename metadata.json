@@ -1,5 +1,5 @@
 {
-  "name": "Velvet Ledger",
+  "name": "The House Always Wins",
   "description": "A modular Twine-inspired interactive fiction engine and playable noir undercover casino prototype with stats, wardrobe presentation, rank progression, inventory, shifts, and save slots.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

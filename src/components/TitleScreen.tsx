@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 import {Moon, Sun} from 'lucide-react';
 import type {SaveSlotData} from '../engine/types';
 
@@ -8,7 +8,7 @@ interface TitleScreenProps {
   onToggleTheme: () => void;
   onStartNew: () => void;
   onContinueLatest: () => void;
-  onOpenLoadModal: () => void;
+  onOpenLoad: () => void;
 }
 
 export function TitleScreen({
@@ -17,146 +17,139 @@ export function TitleScreen({
   onToggleTheme,
   onStartNew,
   onContinueLatest,
-  onOpenLoadModal,
+  onOpenLoad,
 }: TitleScreenProps) {
+  const [panel, setPanel] = useState<'main' | 'disclaimer'>('main');
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (panel !== 'main') return;
       if (e.key === 'Enter' || e.key === ' ') {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA') return;
         e.preventDefault();
         if (latestSave) onContinueLatest();
-        else onStartNew();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [latestSave, onContinueLatest, onStartNew]);
+  }, [latestSave, onContinueLatest, panel]);
 
   return (
-    <main className="min-h-screen w-full bg-[#FAFAFA] dark:bg-[#111111] text-[#1A1A1A] dark:text-[#EEEEEE] flex flex-col justify-between">
-      {/* Top Bar with Theme Toggle */}
-      <div className="w-full max-w-4xl mx-auto px-6 pt-6 flex justify-end">
+    <main className="min-h-screen w-full flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)]">
+      <div className="w-full max-w-6xl mx-auto px-6 pt-6 flex justify-end">
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="min-h-[38px] px-3.5 py-1.5 bg-white dark:bg-[#1C1C1C] hover:bg-[#EFEFEF] dark:hover:bg-[#282828] border border-[#D4D4D4] dark:border-[#353535] rounded text-xs font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
         >
           {theme === 'dark' ? (
             <>
-              <Sun className="w-3.5 h-3.5 text-[#78A6F5]" aria-hidden="true" />
+              <Sun className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>Light Mode</span>
             </>
           ) : (
             <>
-              <Moon className="w-3.5 h-3.5 text-[#2457B3]" aria-hidden="true" />
+              <Moon className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>Dark Mode</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Centered SugarCube-Inspired Story Cover */}
-      <section className="w-full max-w-xl mx-auto px-6 py-12 my-auto">
-        <div className="p-8 sm:p-10 bg-white dark:bg-[#181818] border border-[#D8D8D8] dark:border-[#303030] rounded-md">
-          {/* SugarCube-style geometric emblem */}
-          <svg
-            viewBox="0 0 40 28"
-            className="w-10 h-7 mb-5 text-[#2457B3] dark:text-[#78A6F5]"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="2"
-              y="3"
-              width="36"
-              height="22"
-              rx="2"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <path d="M12 3V25" stroke="currentColor" strokeWidth="1.25" strokeOpacity="0.6" />
-            <circle cx="25" cy="14" r="4" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
+      <div className="flex-1 flex items-center justify-center px-6 py-12">
+        {panel === 'main' ? (
+          <div className="w-full max-w-md text-center space-y-8">
+            <div className="space-y-4">
+              <p className="text-xs uppercase tracking-[0.22em] text-[var(--accent-primary)] font-semibold">
+                Lower Harbor · Life Sim
+              </p>
+              <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight text-[var(--text-primary)]">
+                The House Always Wins
+              </h1>
+            </div>
 
-          <h1
-            className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-[#111111] dark:text-[#F5F5F5]"
-            style={{textWrap: 'balance'}}
-          >
-            Velvet Ledger
-          </h1>
-
-          <p className="mt-3 font-serif text-base sm:text-[17px] text-[#4A4A4A] dark:text-[#C2C2C2] leading-relaxed">
-            A co-signed debt, a missing parent, and an undercover climb through the
-            ranks of a rival’s women-only casino.
-          </p>
-
-          <div className="mt-7 pt-6 border-t border-[#E5E5E5] dark:border-[#2C2C2C] flex flex-wrap items-center gap-3">
-            {latestSave ? (
-              <>
-                <button
-                  type="button"
-                  data-start="true"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    onContinueLatest();
-                  }}
-                  className="min-h-[42px] px-5 py-2 bg-[#2457B3] hover:bg-[#1D4896] dark:bg-[#4F7FD4] dark:hover:bg-[#6190E3] text-white font-sans text-sm font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Continue Story
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    onStartNew();
-                  }}
-                  className="min-h-[42px] px-4 py-2 bg-[#F4F4F4] dark:bg-[#232323] hover:bg-[#E7E7E7] dark:hover:bg-[#2E2E2E] text-[#1A1A1A] dark:text-[#EEEEEE] border border-[#D0D0D0] dark:border-[#3A3A3A] font-sans text-sm font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  New Story
-                </button>
-              </>
-            ) : (
+            <div className="flex flex-col gap-3 items-stretch sm:items-center">
               <button
                 type="button"
-                data-start="true"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  onStartNew();
-                }}
-                className="min-h-[42px] px-6 py-2 bg-[#2457B3] hover:bg-[#1D4896] dark:bg-[#4F7FD4] dark:hover:bg-[#6190E3] text-white font-sans text-sm font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => setPanel('disclaimer')}
+                className="min-h-[46px] w-full sm:w-72 px-5 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-sm font-semibold cursor-pointer hover:opacity-90"
               >
-                Begin Story
+                New Game
               </button>
-            )}
+              {latestSave && (
+                <button
+                  type="button"
+                  onClick={onContinueLatest}
+                  className="min-h-[46px] w-full sm:w-72 px-5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-sm font-semibold cursor-pointer"
+                >
+                  Continue
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenLoad}
+                className="min-h-[46px] w-full sm:w-72 px-5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-sm font-medium cursor-pointer"
+              >
+                Load Game
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                onOpenLoadModal();
-              }}
-              className="min-h-[42px] px-4 py-2 bg-transparent hover:bg-[#EFEFEF] dark:hover:bg-[#232323] text-[#2457B3] dark:text-[#78A6F5] border border-[#D0D0D0] dark:border-[#3A3A3A] font-sans text-sm font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Load Save
-            </button>
-          </div>
-
-          {latestSave && (
-            <p className="mt-4 text-xs text-[#666666] dark:text-[#9A9A9A] tabular-nums">
-              Latest save: {latestSave.passageTitle} · Day {latestSave.day} · {latestSave.shift} · $
-              {latestSave.debt.toLocaleString('en-US')}
+            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
+              Includes sexual content, coercion themes, debt pressure, and identity play.
+              Adults only.
             </p>
-          )}
-        </div>
-      </section>
+          </div>
+        ) : (
+          <div className="w-full max-w-md rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-8 space-y-5 text-left shadow-lg">
+            <div className="space-y-2 text-center sm:text-left">
+              <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[var(--accent-secondary)]">
+                Content notice
+              </p>
+              <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                This is an adults-only game
+              </h2>
+            </div>
+            <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p>
+                <strong className="text-[var(--text-primary)]">The House Always Wins</strong> is
+                fiction for adults. It includes explicit sexual content, feminization,
+                power imbalance, crime, and situations that can feel uncomfortable on
+                purpose.
+              </p>
+              <p>
+                Nothing here is a guide to real life. Characters who pressure or exploit
+                others are not role models. If that material is not for you, this is a
+                good place to stop.
+              </p>
+              <p className="text-[var(--text-primary)] font-medium">
+                You must be 18 or older to continue.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onStartNew}
+                className="min-h-[44px] px-5 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-sm font-semibold cursor-pointer hover:opacity-90"
+              >
+                I am 18 or older — start
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanel('main')}
+                className="min-h-[44px] px-5 rounded-[10px] bg-[var(--bg-tertiary)] border border-[var(--border-subtle)] text-sm font-medium cursor-pointer hover:bg-[var(--bg-elevated)]"
+              >
+                Go back
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
-      <footer className="w-full max-w-4xl mx-auto px-6 pb-6 text-center">
-        <p className="text-xs text-[#6E6E6E] dark:text-[#8A8A8A]">
-          Enter or Space to Begin · Number Keys 1–4 for Choices
-        </p>
-      </footer>
+      <div className="px-6 pb-6 text-center text-[11px] text-[var(--text-muted)]">
+        Local saves stay in this browser. No account required.
+      </div>
     </main>
   );
 }
