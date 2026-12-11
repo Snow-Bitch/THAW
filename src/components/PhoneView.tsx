@@ -3,6 +3,22 @@ import {ArrowLeft, Send, Smartphone} from 'lucide-react';
 import {interpolateText} from '../engine/gameEngine';
 import type {GameState, GameWorld} from '../engine/types';
 
+function contactLabel(contactId: string, state: GameState, world: GameWorld): string {
+  const base = world.contacts[contactId];
+  if (!base) return contactId;
+  if (contactId === 'mom') {
+    if (
+      state.flags.mom_identified === true ||
+      state.flags.met_mom === true ||
+      state.flags.mom_meeting_scheduled === true
+    ) {
+      return 'Mom';
+    }
+    return 'Unknown Number';
+  }
+  return base.name;
+}
+
 interface PhoneViewProps {
   state: GameState;
   world: GameWorld;
@@ -93,6 +109,7 @@ export function PhoneView({
           )}
           {contactIds.map((cid) => {
             const c = world.contacts[cid];
+            const displayName = contactLabel(cid, state, world);
             const th = state.phone[cid];
             const unread = th?.unread ?? 0;
             const lastMsg = th?.messages[th.messages.length - 1];
@@ -121,7 +138,7 @@ export function PhoneView({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                      {c.name}
+                      {displayName}
                     </span>
                     {unread > 0 && (
                       <span className="px-1.5 py-0.5 rounded bg-[var(--accent-secondary)] text-white text-[10px] font-bold tabular-nums">
@@ -150,7 +167,7 @@ export function PhoneView({
               <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] flex items-center justify-between">
                 <div>
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
-                    {activeContact.name}
+                    {contactLabel(selectedId, state, world)}
                   </div>
                   <div className="text-xs text-[var(--text-muted)]">
                     {activeContact.role}
@@ -229,8 +246,8 @@ export function PhoneView({
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={`Message ${activeContact.name}...`}
-                  aria-label={`Message ${activeContact.name}`}
+                  placeholder={`Message ${contactLabel(selectedId, state, world)}...`}
+                  aria-label={`Message ${contactLabel(selectedId, state, world)}`}
                   className="flex-1 min-h-[38px] px-3 rounded-[8px] bg-[var(--bg-tertiary)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
                 <button

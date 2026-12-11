@@ -128,6 +128,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     },
   },
 
+
   scene_cafe_meeting: {
     id: 'scene_cafe_meeting',
     title: 'Corner Table',
@@ -157,32 +158,132 @@ export const SCENES: Record<string, SceneDefinition> = {
         locationLabel: 'Harborview Café',
         paragraphs: [
           '“Andrew.” She says it carefully, like the name might break. “You came.”',
-          'She stands too fast, laughs at herself, sits again. “I promised I wouldn’t cry in the first five minutes. Look at me. Useless.”',
+          'She stands too fast, laughs at herself, sits again. “I promised I wouldn’t cry in the first five minutes. Look at me.”',
         ],
         choices: [
           {
             id: 'hug',
             label: 'Hug her',
-            nextBeatId: 'catchup',
+            nextBeatId: 'after_hello',
             onChoose: (ctx) => {
-              ctx.adjustStat('willpower', 3);
+              ctx.adjustStat('willpower', 2);
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
             },
           },
           {
             id: 'sit',
             label: 'Sit down across from her',
-            nextBeatId: 'catchup',
+            nextBeatId: 'after_hello',
+          },
+          {
+            id: 'guarded',
+            label: 'Keep a little distance',
+            nextBeatId: 'after_hello',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 1);
+            },
           },
         ],
       },
-      catchup: {
-        id: 'catchup',
+      after_hello: {
+        id: 'after_hello',
         speakerName: 'Narration',
         locationLabel: 'Harborview Café',
         paragraphs: [
-          'You talk around the years at first. Work. The apartment. Whether you are eating anything that is not beige.',
-          'She listens hard. You answer more than you meant to. Clara refills water you did not order and leaves you alone without making a thing of it.',
-          'It is almost normal. That is the part that hurts.',
+          'Clara drops off water neither of you ordered and vanishes back behind the bar. The corner table feels smaller than it looks.',
+          'Your mom folds a napkin once, twice, like her hands need a job.',
+        ],
+        nextBeatId: 'small_talk',
+      },
+      small_talk: {
+        id: 'small_talk',
+        speakerName: 'Mom',
+        speakerRole: 'Corner table',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          '“So,” she tries. “Work. Are you still… food service? You mentioned pizza in the texts. Or I assumed.”',
+          'She winces. “Sorry. I don’t get to pretend I know your life.”',
+        ],
+        choices: [
+          {
+            id: 'answer_work',
+            label: 'Tell her about Harbor Slice',
+            nextBeatId: 'work_answer',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
+            },
+          },
+          {
+            id: 'deflect',
+            label: 'Keep it vague',
+            nextBeatId: 'work_deflect',
+          },
+          {
+            id: 'push_years',
+            label: 'Ask why she stayed gone so long',
+            nextBeatId: 'years',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 1);
+            },
+          },
+        ],
+      },
+      work_answer: {
+        id: 'work_answer',
+        speakerName: 'Narration',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'You tell her about the heat lamps and Derek’s voice and the tip jar that never quite fills. She laughs once, real, at the coupon story.',
+          '“You always did stick with hard jobs,” she says. “Even when you were little. Stubborn about finishing things.”',
+        ],
+        nextBeatId: 'bridge',
+      },
+      work_deflect: {
+        id: 'work_deflect',
+        speakerName: 'Narration',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'You shrug. Work is work. Bills are bills. She nods like she expected the wall and is trying not to climb it too fast.',
+        ],
+        nextBeatId: 'bridge',
+      },
+      years: {
+        id: 'years',
+        speakerName: 'Mom',
+        speakerRole: 'Corner table',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'The question sits between you.',
+          '“Because I was ashamed,” she says finally. “And shame is a great excuse for becoming a ghost. I told myself I’d come back when I had something to offer besides an apology. Then the years stacked up.”',
+          'She meets your eyes. “That is not a good answer. It’s just the true one.”',
+        ],
+        choices: [
+          {
+            id: 'accept_years',
+            label: 'Let that be enough for now',
+            nextBeatId: 'bridge',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
+            },
+          },
+          {
+            id: 'hold_edge',
+            label: 'Don’t let her off the hook',
+            nextBeatId: 'bridge',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 1);
+              ctx.adjustStat('willpower', 1);
+            },
+          },
+        ],
+      },
+      bridge: {
+        id: 'bridge',
+        speakerName: 'Narration',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'The small talk runs out the way it always does when something heavier is waiting under the table.',
+          'She looks at the sugar packets like they might help her start.',
         ],
         nextBeatId: 'cancer',
       },
@@ -192,20 +293,120 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerRole: 'Corner table',
         locationLabel: 'Harborview Café',
         paragraphs: [
-          '“I should just say it,” she murmurs, eyes on the sugar packets. “They found it late. There’s a treatment path—private clinic, better odds—but insurance will not touch the protocol.”',
-          'Her hands are shaking now. “I’ve borrowed everything I can under my own name. There’s a lender who’ll cover the rest if I can put a second signature on the paper. Someone with clean credit. Someone young.”',
-          'She looks at you. “I’m not asking because I deserve it. I’m asking because I’m scared, and you’re the only person I could still stand to scare.”',
+          '“I should just say it,” she murmurs. “They found it late. There’s a treatment path—private clinic, better odds—but insurance will not touch the protocol.”',
+          'Her hands shake when she pulls the brochure out. Soft lighting. Smiling staff. Glossy paper that costs money just to print.',
+          '“I’ve borrowed everything I can under my own name. There’s a lender who’ll cover the rest if I can put a second signature on the paper. Someone with clean credit. Someone young.”',
+          'She looks at you. “I’m not asking because I deserve it. I’m asking because I’m scared.”',
         ],
         choices: [
           {
-            id: 'ask_amount',
-            label: 'Ask how much',
-            nextBeatId: 'amount',
+            id: 'soft',
+            label: 'Reach for her hand',
+            nextBeatId: 'soft_path',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 2);
+            },
           },
           {
-            id: 'agree_now',
-            label: 'Tell her you’ll co-sign',
-            nextBeatId: 'sign',
+            id: 'probe',
+            label: 'Ask hard questions about the clinic',
+            nextBeatId: 'probe_path',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 2);
+            },
+          },
+          {
+            id: 'amount_first',
+            label: 'Ask how much before anything else',
+            nextBeatId: 'amount',
+          },
+        ],
+      },
+      soft_path: {
+        id: 'soft_path',
+        speakerName: 'Narration',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'Her fingers are cold. She holds on like the table might tilt.',
+          '“Thank you for even sitting here,” she whispers. “Most people would have left me on read forever.”',
+          'Part of you wants to believe every word. Part of you can hear how tidy the story is.',
+        ],
+        choices: [
+          {
+            id: 'believe',
+            label: 'Let yourself believe her',
+            nextBeatId: 'amount',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_believed', true);
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
+            },
+          },
+          {
+            id: 'soft_then_probe',
+            label: 'Still ask about the clinic details',
+            nextBeatId: 'probe_path',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 1);
+            },
+          },
+        ],
+      },
+      probe_path: {
+        id: 'probe_path',
+        speakerName: 'Narration',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'You ask about the doctor’s name. The address. Why the protocol needs cash up front. Why a co-signer instead of a hospital charity desk.',
+          'She has answers—quick ones. The clinic packet backs her up on paper. Still, something in the timing sits wrong, like a joke that lands a second early.',
+          '“I know how this sounds,” she says. “If I were you, I’d be suspicious too.”',
+        ],
+        choices: [
+          {
+            id: 'call_out',
+            label: 'Say the story feels convenient',
+            nextBeatId: 'tension',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_saw_through', true);
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 2);
+            },
+          },
+          {
+            id: 'ease_off',
+            label: 'Ease off — she’s scared enough',
+            nextBeatId: 'amount',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
+            },
+          },
+        ],
+      },
+      tension: {
+        id: 'tension',
+        speakerName: 'Mom',
+        speakerRole: 'Corner table',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          'Her face tightens, then softens again so fast you almost miss it.',
+          '“Convenient,” she repeats. “Yes. Illness is very convenient. Deadlines are convenient. Needing help from the kid you failed is the most convenient thing of all.”',
+          'Her voice cracks on the last word. Whether the crack is real is the whole problem.',
+        ],
+        choices: [
+          {
+            id: 'apologize_push',
+            label: 'Apologize for pushing',
+            nextBeatId: 'amount',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_trust', Number(ctx.state.flags.mom_trust ?? 0) + 1);
+            },
+          },
+          {
+            id: 'hold_line',
+            label: 'Hold the line — you still need facts',
+            nextBeatId: 'amount',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_suspicion', Number(ctx.state.flags.mom_suspicion ?? 0) + 1);
+              ctx.adjustStat('willpower', 2);
+            },
           },
         ],
       },
@@ -215,13 +416,39 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerRole: 'Corner table',
         locationLabel: 'Harborview Café',
         paragraphs: [
-          '“Five hundred thousand,” she says, barely above the espresso machine. “It sounds fake when I say it out loud. The clinic packet’s in my bag if you want the line items.”',
-          'The brochure looks expensive. Soft lighting. Smiling staff. Real enough to make the number feel smaller than it is.',
+          '“Five hundred thousand,” she says, barely above the espresso machine. “It sounds fake when I say it out loud.”',
+          'The number sits between you like a third person at the table.',
         ],
         choices: [
           {
-            id: 'agree_after_amount',
+            id: 'agree_sign',
             label: 'Agree to co-sign',
+            nextBeatId: 'sign',
+            onChoose: (ctx) => {
+              ctx.setFlag('mom_believed', ctx.state.flags.mom_believed === true);
+            },
+          },
+          {
+            id: 'hesitate',
+            label: 'Admit you need a minute',
+            nextBeatId: 'hesitate',
+          },
+        ],
+      },
+      hesitate: {
+        id: 'hesitate',
+        speakerName: 'Mom',
+        speakerRole: 'Corner table',
+        locationLabel: 'Harborview Café',
+        paragraphs: [
+          '“Of course,” she says quickly. “Take the night. Sleep on it. Same number.”',
+          'She leaves the brochure when she goes. You stare at it longer than you want to admit.',
+          'In the end you call her the next morning anyway.',
+        ],
+        choices: [
+          {
+            id: 'call_back',
+            label: 'Go through with the signing',
             nextBeatId: 'sign',
           },
         ],
@@ -301,6 +528,54 @@ export const SCENES: Record<string, SceneDefinition> = {
             onChoose: (ctx) => {
               ctx.adjustStat('willpower', -8);
               ctx.setLocation('apartment');
+            },
+          },
+        ],
+      },
+    },
+  },
+
+
+  scene_moretti_dread: {
+    id: 'scene_moretti_dread',
+    title: 'That Name',
+    arcId: 'arc_prologue',
+    locationId: 'apartment',
+    summary: 'You recognize Vincent Moretti’s name.',
+    skippable: false,
+    entryBeatId: 'read',
+    beats: {
+      read: {
+        id: 'read',
+        speakerName: 'Narration',
+        locationLabel: 'Studio 4B',
+        paragraphs: [
+          'The text is still on your screen when the room goes quiet in a way that has nothing to do with the radiator.',
+          'Vincent Moretti.',
+          'You know the name the way people in Lower Harbor know which alleys flood and which bars take IOUs. Loan shark. Pier Row. Stories that always end with somebody quieter than they used to be.',
+        ],
+        onEnter: (ctx) => {
+          ctx.setFlag('moretti_dread_done', true);
+          ctx.setFlag('must_check_phone', false);
+        },
+        nextBeatId: 'body',
+      },
+      body: {
+        id: 'body',
+        speakerName: 'Narration',
+        locationLabel: 'Studio 4B',
+        paragraphs: [
+          'Half a million. Your signature. A clinic that already feels like paper in your hands.',
+          'Friday. Iron Anchor. Pier 9.',
+          'Your mouth is dry. Missing him is not a real option. People who ghost Moretti do not get to complain about the follow-up.',
+        ],
+        choices: [
+          {
+            id: 'steady',
+            label: 'Try to steady your breathing',
+            onChoose: (ctx) => {
+              ctx.adjustStat('willpower', -3);
+              ctx.adjustStat('heat', 4);
             },
           },
         ],

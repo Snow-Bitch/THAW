@@ -305,6 +305,8 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 ctx.state.flags.moretti_contacted !== true
               ) {
                 ctx.setFlag('moretti_contacted', true);
+                ctx.setFlag('must_check_phone', true);
+                ctx.setFlag('pending_phone_contact', 'moretti');
                 const day = ctx.state.day;
                 const weekdayIndex = (day - 1) % 7;
                 const daysUntilFriday = (4 - weekdayIndex + 7) % 7 || 7;

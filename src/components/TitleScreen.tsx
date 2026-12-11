@@ -68,10 +68,6 @@ export function TitleScreen({
               <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight text-[var(--text-primary)]">
                 The House Always Wins
               </h1>
-              <p className="text-base text-[var(--text-secondary)] leading-relaxed">
-                Andrew’s rent is late, the pizza job pays in cash and backache, and
-                nobody has called from that number in years. Until now.
-              </p>
             </div>
 
             <div className="flex flex-col gap-3 items-stretch sm:items-center">

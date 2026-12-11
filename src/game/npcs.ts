@@ -1,4 +1,21 @@
-import type {NpcDefinition} from '../engine/types';
+import {WEEKDAYS, type GameState, type NpcDefinition} from '../engine/types';
+
+function weekdayName(day: number): string {
+  const index = Math.max(0, day - 1) % WEEKDAYS.length;
+  return WEEKDAYS[index];
+}
+
+function formatTargetDay(state: GameState, target: unknown): string | null {
+  const dayNum = Number(target);
+  if (!Number.isFinite(dayNum) || dayNum <= 0) return null;
+  const delta = dayNum - state.day;
+  const weekday = weekdayName(dayNum);
+  if (delta === 0) return `today (${weekday})`;
+  if (delta === 1) return `tomorrow (${weekday})`;
+  if (delta > 1) return `${weekday} — in ${delta} days`;
+  if (delta === -1) return `yesterday (${weekday})`;
+  return `${weekday} (${Math.abs(delta)} days ago)`;
+}
 
 export const NPCS: Record<string, NpcDefinition> = {
   mom: {
@@ -25,11 +42,12 @@ export const NPCS: Record<string, NpcDefinition> = {
     ],
     getQuestHint: (s) => {
       if (s.flags.met_mom === true && s.flags.mom_no_show !== true) {
-        if (Number(s.flags.mom_checkin_day) > 0 && s.day < Number(s.flags.mom_checkin_day)) {
-          return `Check in with Mom at the café on Day ${s.flags.mom_checkin_day}.`;
+        const when = formatTargetDay(s, s.flags.mom_checkin_day);
+        if (when && s.day < Number(s.flags.mom_checkin_day)) {
+          return `Check in with her at the café ${when}.`;
         }
-        if (Number(s.flags.mom_checkin_day) > 0 && s.day >= Number(s.flags.mom_checkin_day)) {
-          return 'Mom asked to meet again at Harborview Café.';
+        if (when && s.day >= Number(s.flags.mom_checkin_day)) {
+          return 'She asked to meet again at Harborview Café.';
         }
       }
       if (
@@ -37,7 +55,10 @@ export const NPCS: Record<string, NpcDefinition> = {
         Number(s.flags.mom_meeting_day) > 0 &&
         s.flags.met_mom !== true
       ) {
-        return `Meet Mom at Harborview Café on Day ${s.flags.mom_meeting_day}.`;
+        const when = formatTargetDay(s, s.flags.mom_meeting_day);
+        return when
+          ? `Meet her at Harborview Café ${when}.`
+          : 'Meet her at Harborview Café.';
       }
       return null;
     },
@@ -71,10 +92,13 @@ export const NPCS: Record<string, NpcDefinition> = {
     ],
     getQuestHint: (s) => {
       if (s.flags.agreed_to_undercover === true) {
-        return 'Work the undercover placement and keep Moretti fed with usable intel.';
+        return 'Work the undercover placement and keep him fed with usable intel.';
       }
       if (Number(s.flags.moretti_deadline_day) > 0 && s.flags.met_moretti !== true) {
-        return `Meet Moretti at The Iron Anchor before Day ${s.flags.moretti_deadline_day}, or his people collect another way.`;
+        const when = formatTargetDay(s, s.flags.moretti_meet_day);
+        return when
+          ? `Be at the Iron Anchor by ${when}. Missing him is not survivable.`
+          : 'Be at the Iron Anchor before the deadline.';
       }
       return null;
     },
@@ -120,8 +144,7 @@ export const NPCS: Record<string, NpcDefinition> = {
         timeSlots: ['Morning', 'Afternoon', 'Evening'],
         condition: (s) =>
           s.flags.met_mom === true ||
-          (s.flags.mom_meeting_day != null &&
-            Number(s.flags.mom_meeting_day) > 0 &&
+          (Number(s.flags.mom_meeting_day) > 0 &&
             s.day >= Number(s.flags.mom_meeting_day)),
         statusText: 'Pulling shots and wiping the same stretch of bar',
       },

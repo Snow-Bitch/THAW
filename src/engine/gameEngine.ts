@@ -699,6 +699,15 @@ export function travelToLocation(
   locationId: string,
   world: GameWorld,
 ): GameState {
+  if (isPhoneCheckRequired(state)) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: phoneCheckBlockMessage(),
+      changes: [],
+    };
+    return draft;
+  }
   if (!canTravel(state)) return state;
   const loc = world.locations[locationId];
   if (!loc) return state;
@@ -775,12 +784,30 @@ export function getRoomActionLockReason(
   return action.isLocked ? action.isLocked(state, world) : null;
 }
 
+
+export function isPhoneCheckRequired(state: GameState): boolean {
+  return state.flags.must_check_phone === true;
+}
+
+export function phoneCheckBlockMessage(): string {
+  return 'I should really check my phone.';
+}
+
 export function performRoomAction(
   state: GameState,
   action: RoomAction,
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
+  if (isPhoneCheckRequired(state)) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: phoneCheckBlockMessage(),
+      changes: [],
+    };
+    return draft;
+  }
   if (action.condition && !action.condition(state, world)) return state;
   if (getRoomActionLockReason(state, action, world)) return state;
 
@@ -862,6 +889,15 @@ export function passTimeSlot(
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
+  if (isPhoneCheckRequired(state)) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: phoneCheckBlockMessage(),
+      changes: [],
+    };
+    return draft;
+  }
   const draft = cloneState(state);
   advanceTimeOnState(draft, 1);
 
@@ -892,6 +928,15 @@ export function sleepAtApartment(
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
+  if (isPhoneCheckRequired(state)) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: phoneCheckBlockMessage(),
+      changes: [],
+    };
+    return draft;
+  }
   const loc = world.locations[state.currentLocationId];
   if (!loc?.isHome) return state;
 
@@ -1206,11 +1251,18 @@ export function getTotalUnreadMessages(state: GameState): number {
 export function markPhoneThreadRead(
   state: GameState,
   contactId: string,
+  world?: GameWorld,
 ): GameState {
   const thread = state.phone[contactId];
-  if (!thread || thread.unread === 0) return state;
+  if (!thread) return state;
   const draft = cloneState(state);
-  draft.phone[contactId].unread = 0;
+  if (draft.phone[contactId]) {
+    draft.phone[contactId].unread = 0;
+  }
+  // Forced phone checks clear as soon as you open the thread
+  if (draft.flags.must_check_phone === true) {
+    draft.flags.must_check_phone = false;
+  }
   return draft;
 }
 

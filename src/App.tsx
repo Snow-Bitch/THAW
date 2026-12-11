@@ -39,6 +39,7 @@ import {
   selectSubLocation,
   sendCustomPhoneMessage,
   sendPhoneReply,
+  startScene,
   skipActiveScene,
   sleepAtApartment,
   submitSceneInput,
@@ -80,6 +81,7 @@ export default function App() {
 
   const [phase, setPhase] = useState<GamePhase>(autostart ? 'playing' : 'title');
   const [activeView, setActiveView] = useState<MainView>('location');
+
   const [gameState, setGameState] = useState<GameState>(() =>
     createInitialState(GAME_WORLD),
   );
@@ -88,6 +90,15 @@ export default function App() {
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [saveRefreshKey, setSaveRefreshKey] = useState(0);
+
+  // Force the phone UI open when a mandatory message arrives (e.g. Moretti Thursday morning)
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    if (gameState.flags.must_check_phone === true && activeView !== 'phone') {
+      setActiveView('phone');
+    }
+  }, [phase, gameState.flags.must_check_phone, activeView, gameState]);
+
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -369,13 +380,21 @@ export default function App() {
 
   const handleMarkPhoneRead = useCallback(
     (contactId: string) => {
-      const next = markPhoneThreadRead(gameState, contactId);
+      let next = markPhoneThreadRead(gameState, contactId, GAME_WORLD);
+      if (
+        contactId === 'moretti' &&
+        next.flags.moretti_dread_done !== true &&
+        next.flags.moretti_contacted === true &&
+        GAME_WORLD.scenes.scene_moretti_dread
+      ) {
+        next = startScene(next, 'scene_moretti_dread', GAME_WORLD);
+        setActiveView('location');
+      }
       if (next !== gameState) {
-        setGameState(next);
-        persistAutosave(next);
+        commitTransition(next);
       }
     },
-    [gameState, persistAutosave],
+    [commitTransition, gameState],
   );
 
   const handleSendPhoneReply = useCallback(

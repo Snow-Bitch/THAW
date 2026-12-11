@@ -7,7 +7,6 @@ import {
   Compass,
   HelpCircle,
   Home,
-  Lightbulb,
   Moon,
   Package,
   Pin,
@@ -77,8 +76,7 @@ export function Sidebar({
   onSleep,
   onTogglePinNpc,
 }: SidebarProps) {
-  const [tipsOpen, setTipsOpen] = useState(false);
-  const [charsOpen, setCharsOpen] = useState(true);
+    const [charsOpen, setCharsOpen] = useState(true);
   const [statsOpen, setStatsOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -222,32 +220,6 @@ export function Sidebar({
             </span>
           </div>
         </div>
-
-        {/* Tips & Pinned Characters Section */}
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => setTipsOpen((v) => !v)}
-            className="w-full px-2.5 py-2 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] flex items-center justify-between text-xs font-medium cursor-pointer transition-colors"
-          >
-            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
-              <Lightbulb className="w-3.5 h-3.5 text-[var(--accent-warning)]" aria-hidden="true" />
-              <span>Tips</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[var(--accent-warning)] tabular-nums">
-              +{world.tips.length}
-              {tipsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </span>
-          </button>
-
-          {tipsOpen && (
-            <div className="p-2.5 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-              {world.tips.map((tip) => (
-                <div key={tip.id} className="text-[11px] leading-relaxed border-b last:border-b-0 border-[var(--border-subtle)] pb-1.5 last:pb-0">
-                  <div className="font-semibold text-[var(--accent-primary)]">{tip.title}</div>
-                  <div className="text-[var(--text-secondary)]">{tip.text}</div>
-                </div>
-              ))}
             </div>
           )}
 

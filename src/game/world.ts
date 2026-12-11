@@ -65,6 +65,13 @@ export const GAME_WORLD: GameWorld = {
     mom_no_show: false,
     mom_blocked: false,
     moretti_contacted: false,
+    must_check_phone: false,
+    moretti_dread_done: false,
+    mom_identified: false,
+    mom_trust: 0,
+    mom_suspicion: 0,
+    mom_believed: false,
+    mom_saw_through: false,
     moretti_meet_day: -1,
     moretti_deadline_day: -1,
     met_moretti: false,
@@ -207,6 +214,7 @@ export const GAME_WORLD: GameWorld = {
       text: 'Yeah. Who is this?',
       onSelect: (ctx) => {
         ctx.triggerMessage('mom_text_2');
+        ctx.setFlag('mom_identified', true);
       },
     },
     mom_r1_who: {
@@ -215,6 +223,7 @@ export const GAME_WORLD: GameWorld = {
       text: 'Who is this?',
       onSelect: (ctx) => {
         ctx.triggerMessage('mom_text_2');
+        ctx.setFlag('mom_identified', true);
       },
     },
     mom_r2_ok: {
