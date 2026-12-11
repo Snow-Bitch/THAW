@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 import {Moon, Sun} from 'lucide-react';
 import type {SaveSlotData} from '../engine/types';
 
@@ -19,23 +19,24 @@ export function TitleScreen({
   onContinueLatest,
   onOpenLoad,
 }: TitleScreenProps) {
+  const [panel, setPanel] = useState<'main' | 'disclaimer'>('main');
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (panel !== 'main') return;
       if (e.key === 'Enter' || e.key === ' ') {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA') return;
         e.preventDefault();
         if (latestSave) onContinueLatest();
-        else onStartNew();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [latestSave, onContinueLatest, onStartNew]);
+  }, [latestSave, onContinueLatest, panel]);
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      {/* Atmospheric Backdrop with Negative-Space Scrim */}
       <img
         src="/src/assets/images/velvet_ledger_title_bg_1796929151339.jpg"
         alt=""
@@ -47,7 +48,6 @@ export function TitleScreen({
         className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/90 to-[var(--bg-primary)]/50 pointer-events-none"
       />
 
-      {/* Top Corner Theme Switch */}
       <div className="relative z-10 w-full max-w-6xl mx-auto px-6 pt-6 flex justify-end">
         <button
           type="button"
@@ -69,106 +69,104 @@ export function TitleScreen({
         </button>
       </div>
 
-      {/* Left-Third Focused Title Composition */}
-      <section className="relative z-10 w-full max-w-6xl mx-auto px-6 py-12 my-auto">
-        <div className="max-w-lg rounded-[16px] p-7 sm:p-9 bg-[var(--bg-card)]/95 border border-[var(--border-default)] shadow-[var(--shadow-card)]">
-          {/* Bespoke SVG Crest */}
-          <svg
-            viewBox="0 0 44 30"
-            className="w-11 h-7 mb-5 text-[var(--accent-primary)]"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="2"
-              y="3"
-              width="40"
-              height="24"
-              rx="4"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <path d="M14 3V27" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" />
-            <circle cx="28" cy="15" r="4.5" stroke="#ff6b9d" strokeWidth="1.6" />
-          </svg>
+      <div className="relative z-10 flex-1 flex items-center px-6 py-10">
+        <div className="w-full max-w-6xl mx-auto">
+          {panel === 'main' ? (
+            <div className="max-w-xl space-y-8">
+              <div className="space-y-3">
+                <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-primary)] font-semibold">
+                  Lower Harbor · Life Sim
+                </p>
+                <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight text-[var(--text-primary)]">
+                  Velvet Ledger
+                </h1>
+                <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
+                  Andrew has a tiny apartment, a pizza job, and a week that is about to stop being ordinary.
+                  What comes after is adult, messy, and not always kind.
+                </p>
+              </div>
 
-          <h1
-            className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)]"
-            style={{textWrap: 'balance'}}
-          >
-            Velvet Ledger
-          </h1>
-
-          <p className="mt-3 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-            A co-signed half-million note, daily harbor schedules, and an undercover climb
-            through the ranks of a private women’s salon.
-          </p>
-
-          <div className="mt-7 pt-6 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-3">
-            {latestSave ? (
-              <>
+              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                 <button
                   type="button"
-                  data-start="true"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    onContinueLatest();
-                  }}
-                  className="min-h-[42px] px-5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] font-semibold text-sm hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Continue Game
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    onStartNew();
-                  }}
-                  className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[var(--bg-tertiary)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => setPanel('disclaimer')}
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-sm font-semibold cursor-pointer hover:opacity-90"
                 >
                   New Game
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                data-start="true"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  onStartNew();
-                }}
-                className="min-h-[42px] px-6 py-2 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] font-semibold text-sm hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Start Game
-              </button>
-            )}
+                {latestSave && (
+                  <button
+                    type="button"
+                    onClick={onContinueLatest}
+                    className="min-h-[44px] px-5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-sm font-semibold cursor-pointer"
+                  >
+                    Continue
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenLoad}
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-sm font-medium cursor-pointer"
+                >
+                  Load Game
+                </button>
+              </div>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                onOpenLoad();
-              }}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-transparent hover:bg-[var(--bg-tertiary)] border border-[var(--border-default)] text-[var(--accent-primary)] font-medium text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Load Save
-            </button>
-          </div>
-
-          {latestSave && (
-            <p className="mt-4 text-xs text-[var(--text-muted)] tabular-nums">
-              Latest: {latestSave.locationName} · Day {latestSave.day} · {latestSave.timeSlot} · $
-              {latestSave.debt.toLocaleString('en-US')} owed
-            </p>
+              <p className="text-[11px] text-[var(--text-muted)] max-w-md leading-relaxed">
+                Includes sexual content, coercion themes, debt pressure, and identity play.
+                Intended for adults only.
+              </p>
+            </div>
+          ) : (
+            <div className="max-w-lg rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-8 space-y-5 shadow-xl">
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[var(--accent-secondary)]">
+                  Content notice
+                </p>
+                <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                  This is an adults-only game
+                </h2>
+              </div>
+              <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+                <p>
+                  <strong className="text-[var(--text-primary)]">Velvet Ledger</strong> is
+                  fiction for adults. It includes explicit sexual content, feminization,
+                  power imbalance, crime, and situations that can feel uncomfortable on
+                  purpose.
+                </p>
+                <p>
+                  Nothing here is a guide to real life. Characters who pressure or exploit
+                  others are not role models. If that kind of material is not for you,
+                  this is a good place to stop.
+                </p>
+                <p className="text-[var(--text-primary)] font-medium">
+                  You must be 18 or older to continue.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={onStartNew}
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] text-sm font-semibold cursor-pointer hover:opacity-90"
+                >
+                  I am 18 or older — start
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPanel('main')}
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[var(--bg-tertiary)] border border-[var(--border-subtle)] text-sm font-medium cursor-pointer hover:bg-[var(--bg-elevated)]"
+                >
+                  Go back
+                </button>
+              </div>
+            </div>
           )}
         </div>
-      </section>
+      </div>
 
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 pb-5">
-        <p className="text-xs text-[var(--text-muted)]">
-          Enter or Space to Start · Keys 1–9 for Choices · Esc for Settings
-        </p>
-      </footer>
+      <div className="relative z-10 px-6 pb-6 text-[11px] text-[var(--text-muted)]">
+        Local saves stay in this browser. No account required.
+      </div>
     </main>
   );
 }

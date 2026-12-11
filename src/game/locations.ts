@@ -86,6 +86,72 @@ const PORN_EVENTS = [
   },
 ];
 
+const PIZZA_EVENTS = [
+  {
+    title: 'Wrong ticket',
+    body: 'You almost hand a meat-lover’s to a kid who asked for cheese. Catch it. Barely. Derek pretends not to see.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('skill', 1);
+      ctx.adjustStat('willpower', -1);
+    },
+  },
+  {
+    title: 'Rush spike',
+    body: 'Three cars hit the lot at once. The oven beeps like it is panicking with you. You keep the line moving anyway.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('skill', 2);
+      ctx.adjustStat('energy', -3);
+    },
+  },
+  {
+    title: 'Coupon argument',
+    body: 'A guy wants a deal that expired in February. You smile until your face hurts. He leaves a dollar tip out of spite.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('cash', 1);
+      ctx.adjustStat('willpower', -2);
+    },
+  },
+  {
+    title: 'Burned crust',
+    body: 'One pie goes too far. Derek points at it without looking at you. You eat the evidence in the back like a criminal.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('skill', 1);
+      ctx.adjustStat('hygiene', -2);
+    },
+  },
+  {
+    title: 'Nice regular',
+    body: 'The Tuesday woman remembers your name and tips in actual bills. For ten seconds the job feels almost fine.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('cash', 5);
+      ctx.adjustStat('willpower', 2);
+    },
+  },
+  {
+    title: 'Soda machine',
+    body: 'The fountain spits syrup water and then nothing. You clean the nozzle with the dignity of a person who has done this before.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('hygiene', -3);
+      ctx.adjustStat('skill', 1);
+    },
+  },
+  {
+    title: 'Dead air',
+    body: 'A slow hour. You wipe the same stretch of counter twice and listen to the radio argue with static.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('energy', -1);
+      ctx.adjustStat('willpower', 1);
+    },
+  },
+  {
+    title: 'Box tower',
+    body: 'You build a stack of boxes that looks architectural until someone sneezes near it. It survives. You take the win.',
+    apply: (ctx: any) => {
+      ctx.adjustStat('skill', 1);
+    },
+  },
+];
+
 const STREAM_EVENTS = [
   {
     title: 'Background noise',
@@ -305,9 +371,9 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               // re-check after flag set in same action
               if (ctx.state.flags.tut_showered === true) {
                 ctx.setFlag('tut_hygiene_done', true);
-                return 'Mint burn. Teeth done. Shower is already handled—head back to Your Room and put on the Harbor Slice uniform.';
+                return 'Minty. Done. Shower’s handled too—back to your room and get the uniform on.';
               }
-              return 'Mint burn and cold water. Still need a shower before you are fit for the counter.';
+              return 'Teeth done. You still need a shower before Derek lets you near customers.';
             },
           },
           {
@@ -322,9 +388,9 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ctx.adjustStat('hygiene', 30);
               if (ctx.state.flags.tut_brushed_teeth === true) {
                 ctx.setFlag('tut_hygiene_done', true);
-                return 'Hot water, thin towel, clean enough. Brush is done too—return to Your Room and gear up for Harbor Slice.';
+                return 'Hot water, thin towel, good enough. Teeth are done—room next, then the uniform.';
               }
-              return 'Hot water and a thin towel. Brush your teeth before you call this finished.';
+              return 'Shower done. Brush your teeth before you call yourself ready.';
             },
           },
           {
@@ -480,13 +546,9 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ) {
                 ctx.triggerMessage('mom_text_nudge');
               }
-              const lines = [
-                'You run pies until the heat lamps blur.',
-                'Derek rewrites the ticket rail twice and pretends it is your fault.',
-                'A regular argues about pepperoni geometry. You survive.',
-                'Closing side-work leaves flour in places flour should not be.',
-              ];
-              return `${pick(lines)} +$45 cash.`;
+              const ev = pick(PIZZA_EVENTS);
+              ev.apply(ctx);
+              return `${ev.title} — ${ev.body} (+$45)`;
             },
           },
           {
@@ -514,7 +576,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             onPerform: (ctx) => {
               ctx.adjustStat('energy', 6);
               ctx.adjustStat('willpower', 1);
-              return 'Cold air, distant ferry horn, one quiet minute that belongs to you.';
+              return 'Cold air. Ferry horn somewhere out in the fog. You get about a minute before the door needs you again.';
             },
           },
         ],
@@ -617,20 +679,27 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
           {
             id: 'talk_clara',
             label: 'Talk to Clara',
-            subtitle: 'Barista chatter.',
-            sceneId: 'scene_talk_clara',
+            subtitle: 'A short counter conversation.',
             condition: (s) =>
               s.flags.met_mom === true ||
-              (s.flags.mom_meeting_day != null &&
-                Number(s.flags.mom_meeting_day) > 0 &&
+              (Number(s.flags.mom_meeting_day) > 0 &&
                 s.day >= Number(s.flags.mom_meeting_day)),
             isLocked: (s) =>
               s.flags.met_mom === true ||
-              (s.flags.mom_meeting_day != null &&
-                Number(s.flags.mom_meeting_day) > 0 &&
+              (Number(s.flags.mom_meeting_day) > 0 &&
                 s.day >= Number(s.flags.mom_meeting_day))
                 ? null
                 : 'Clara is busy until your scheduled café day',
+            onPerform: (ctx) => {
+              const pool = [
+                'scene_talk_clara_a',
+                'scene_talk_clara_b',
+                'scene_talk_clara_c',
+                'scene_talk_clara_d',
+              ];
+              ctx.setFlag('__startScene', pick(pool));
+              return 'Clara looks up from the bar.';
+            },
           },
         ],
       },

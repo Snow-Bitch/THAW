@@ -985,6 +985,14 @@ export function talkToNpc(
       state.flags.met_mom === true ||
       (meetingDay > 0 && state.day >= meetingDay);
     if (!allowed) return state;
+    const pool = [
+      'scene_talk_clara_a',
+      'scene_talk_clara_b',
+      'scene_talk_clara_c',
+      'scene_talk_clara_d',
+    ];
+    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    return startScene(state, pick, world);
   }
   return startScene(state, npc.talkSceneId, world);
 }

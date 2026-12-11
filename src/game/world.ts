@@ -165,37 +165,37 @@ export const GAME_WORLD: GameWorld = {
     mom_text_1: {
       id: 'mom_text_1',
       contactId: 'mom',
-      text: 'Hi. I know this is sudden. Is this still Andrew’s number?',
+      text: 'Hey. I know this is out of nowhere. Is this still Andrew’s number?',
       replyIds: ['mom_r1_yes', 'mom_r1_who'],
     },
     mom_text_2: {
       id: 'mom_text_2',
       contactId: 'mom',
-      text: 'It’s Mom. I don’t expect you to be glad. Could we talk in person? Coffee—Harborview Café. Day after tomorrow, afternoon. Corner table by the window.',
+      text: 'It’s Mom. You don’t have to be happy about it. Can we talk in person? Harborview Café, day after tomorrow, afternoon. Corner table by the window.',
       replyIds: ['mom_r2_ok', 'mom_r2_why'],
     },
     mom_text_3: {
       id: 'mom_text_3',
       contactId: 'mom',
-      text: 'Thank you. I’ll be there. You can leave anytime if it’s too much. — Mom',
+      text: 'Thank you. I’ll be there. If it’s too much you can leave. I mean it. — Mom',
       replyIds: [],
     },
     mom_text_why: {
       id: 'mom_text_why',
       contactId: 'mom',
-      text: 'Because I ran out of brave ways to stay gone. Please. Just one hour.',
+      text: 'Because I ran out of ways to keep pretending distance was kinder. Please. One hour.',
       replyIds: ['mom_r2_ok'],
     },
     mom_text_nudge: {
       id: 'mom_text_nudge',
       contactId: 'mom',
-      text: 'I know messages are easy to ignore. Harborview Café, day after tomorrow, afternoon. I’ll wait either way.',
+      text: 'I know it’s easy to ignore a text. Harborview Café, day after tomorrow, afternoon. I’ll wait either way.',
       replyIds: ['mom_r2_ok', 'mom_r2_why'],
     },
     moretti_summons: {
       id: 'moretti_summons',
       contactId: 'moretti',
-      text: 'Andrew. You co-signed a note for $500,000 that is now mine. Iron Anchor, Pier 9, Friday. Be there. If you are not, my people will find you Saturday morning. — V. Moretti',
+      text: 'Andrew. You co-signed $500,000. That note is mine now. Iron Anchor, Pier 9, Friday. Be there. If you’re not, we find you Saturday morning. — V. Moretti',
       replyIds: ['moretti_r_ok', 'moretti_r_what'],
     },
   },
@@ -243,7 +243,7 @@ export const GAME_WORLD: GameWorld = {
       onSelect: (ctx) => {
         ctx.adjustStat('willpower', -2);
       },
-      npcFollowUp: 'Good. Back booth. Don’t make me look for you.',
+      npcFollowUp: 'Good. Back booth. Don’t make me dig.',
     },
     moretti_r_what: {
       id: 'moretti_r_what',
@@ -253,7 +253,7 @@ export const GAME_WORLD: GameWorld = {
         ctx.adjustStat('willpower', -1);
       },
       npcFollowUp:
-        'The one with your signature under a fake clinic stamp. Friday. Iron Anchor. Pier 9.',
+        'The one with your name under a clinic stamp that doesn’t check out. Friday. Iron Anchor. Pier 9.',
     },
   },
 

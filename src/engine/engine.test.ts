@@ -15,6 +15,11 @@ import {GAME_WORLD} from '../game/world.ts';
 import {LOCATIONS} from '../game/locations.ts';
 
 function finishWake(state: ReturnType<typeof createInitialState>) {
+  // half_awake -> edge_of_bed -> up -> bathroom
+  const sit = getActiveSceneAndBeat(state, GAME_WORLD)!.beat.choices!.find(
+    (c) => c.id === 'sit_up',
+  )!;
+  state = chooseSceneOption(state, sit, GAME_WORLD);
   const getUp = getActiveSceneAndBeat(state, GAME_WORLD)!.beat.choices!.find(
     (c) => c.id === 'get_up',
   )!;

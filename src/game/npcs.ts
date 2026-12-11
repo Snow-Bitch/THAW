@@ -7,7 +7,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     role: 'Estranged Parent',
     initial: 'M',
     accentColor: '#f0a0c0',
-    bio: 'Andrew has not seen her in years. The texts sound careful. The café meeting will decide what that means.',
+    bio: 'Andrew has not seen her in years. The texts sound careful, like she practiced them.',
     scheduleSummary: ['By arrangement', 'Harborview Café'],
     talkSceneId: 'scene_cafe_meeting',
     presence: [
@@ -112,7 +112,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     accentColor: '#00d4aa',
     bio: 'Remembers regulars and notices when someone looks like they have not slept.',
     scheduleSummary: ['Morning – Evening', 'Harborview Café'],
-    talkSceneId: 'scene_talk_clara',
+    talkSceneId: 'scene_talk_clara_a',
     presence: [
       {
         locationId: 'cafe',
