@@ -73,11 +73,8 @@ export function CityMapView({
                 {locs.map((loc) => {
                   const unlocked = state.unlockedLocationIds.includes(loc.id);
                   const isHere = state.currentLocationId === loc.id;
-                  const blockedByObligation =
-                    !!obligation?.allowLocationId &&
-                    loc.id !== obligation.allowLocationId;
-                  const canGoHere =
-                    travelAllowed && unlocked && !isHere && !blockedByObligation;
+                  // Soft nudges never lock destinations; only active dialogue blocks travel.
+                  const canGoHere = travelAllowed && unlocked && !isHere;
                   const npcsHere = unlocked
                     ? getNpcsAtLocation(state, loc.id, world)
                     : [];
@@ -98,8 +95,8 @@ export function CityMapView({
                         isHere
                           ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)]'
                           : isRequired
-                            ? 'bg-[var(--bg-card)] border-[var(--accent-danger)]'
-                            : unlocked && !blockedByObligation
+                            ? 'bg-[var(--bg-card)] border-[var(--accent-primary)]'
+                            : unlocked
                               ? 'bg-[var(--bg-card)] border-[var(--border-subtle)]'
                               : 'bg-[var(--bg-card)]/50 border-[var(--border-subtle)] opacity-65'
                       }`}

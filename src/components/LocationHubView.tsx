@@ -87,8 +87,22 @@ export function LocationHubView({
         </div>
 
         {obligation && (
-          <div className="p-3.5 rounded-[10px] bg-[var(--accent-danger)]/10 border border-[var(--accent-danger)]/40 text-sm text-[var(--text-primary)]">
-            <strong className="text-[var(--accent-danger)]">Right now:</strong>{' '}
+          <div
+            className={`p-3.5 rounded-[10px] text-sm text-[var(--text-primary)] border ${
+              obligation.hard
+                ? 'bg-[var(--accent-danger)]/10 border-[var(--accent-danger)]/40'
+                : 'bg-[var(--accent-primary)]/10 border-[var(--accent-primary)]/35'
+            }`}
+          >
+            <strong
+              className={
+                obligation.hard
+                  ? 'text-[var(--accent-danger)]'
+                  : 'text-[var(--accent-primary)]'
+              }
+            >
+              {obligation.hard ? 'Right now:' : 'Reminder:'}
+            </strong>{' '}
             {obligation.message}
             {obligation.allowLocationId &&
               state.currentLocationId !== obligation.allowLocationId && (
@@ -103,23 +117,6 @@ export function LocationHubView({
                   </button>
                 </>
               )}
-          </div>
-        )}
-
-        {!obligation &&
-          state.flags.tut_uniform_on === true &&
-          state.flags.mom_text_started !== true &&
-          state.currentLocationId === 'apartment' && (
-          <div className="p-3.5 rounded-[10px] bg-[var(--accent-primary)]/12 border border-[var(--accent-primary)]/40 text-sm text-[var(--text-primary)]">
-            <strong className="text-[var(--accent-primary)]">Next:</strong> open{' '}
-            <button
-              type="button"
-              onClick={onOpenMap}
-              className="font-semibold text-[var(--accent-primary)] underline underline-offset-2 cursor-pointer"
-            >
-              Travel · City Map
-            </button>{' '}
-            and go to <strong>Harbor Slice</strong> for your shift.
           </div>
         )}
 

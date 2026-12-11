@@ -700,21 +700,15 @@ export function travelToLocation(
   world: GameWorld,
 ): GameState {
   const obligation = getUrgentObligation(state);
-  if (obligation) {
-    // No allowed location (e.g. finish texts): block all travel
-    // Allowed location set: only that destination is open
-    const travelOk =
-      obligation.allowLocationId != null &&
-      locationId === obligation.allowLocationId;
-    if (!travelOk) {
-      const draft = cloneState(state);
-      draft.lastActivity = {
-        title: obligation.id === 'phone' || obligation.id === 'finish_mom_texts' ? 'Phone' : 'Not now',
-        body: obligation.message,
-        changes: [],
-      };
-      return draft;
-    }
+  // Only hard obligations (forced phone) block travel. Soft story nudges never do.
+  if (obligation?.hard) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: obligation.message,
+      changes: [],
+    };
+    return draft;
   }
   if (!canTravel(state)) return state;
   const loc = world.locations[locationId];
@@ -801,16 +795,17 @@ export function phoneCheckBlockMessage(): string {
   return 'I should really check my phone.';
 }
 
-/** Urgent story obligations that lock the day until handled. */
+/**
+ * Story pressure.
+ * - hard: true  → actually blocks travel / room actions (only used for forced phone reads)
+ * - hard: false → banner / nudge only; player can still go anywhere and sleep
+ */
 export type UrgentObligation = {
   id: string;
   message: string;
-  /** Travel is only allowed to this location (if set). */
+  hard?: boolean;
+  /** Suggested destination for map highlight (never a hard lock unless hard is true). */
   allowLocationId?: string;
-  /**
-   * If set, only these room action ids are allowed while at allowLocationId.
-   * Everything else is blocked with `message`.
-   */
   allowActionIds?: string[];
 };
 
@@ -820,39 +815,38 @@ function flagOn(state: GameState, key: string): boolean {
 }
 
 export function getUrgentObligation(state: GameState): UrgentObligation | null {
-  // 1) Forced phone reads
+  // Hard lock: forced phone read only
   if (flagOn(state, 'must_check_phone')) {
     return {
       id: 'phone',
       message: phoneCheckBlockMessage(),
+      hard: true,
     };
   }
 
-  // 2) Day 1 after dressing: must work the pizza shift (starts Mom's texts)
+  // Soft nudges — never trap the player or block going back
   if (flagOn(state, 'tut_uniform_on') && !flagOn(state, 'mom_text_started')) {
     return {
       id: 'day1_work',
       message:
-        'I need to get to Harbor Slice and work my shift. Standing around the apartment won’t pay rent.',
+        'Harbor Slice is waiting. A shift would help with rent—and get the day moving.',
+      hard: false,
       allowLocationId: 'pizza_job',
-      allowActionIds: ['work_shift'],
     };
   }
 
-  // 3) Mom texted but the thread isn’t finished / meeting not scheduled
-  // Blocks world actions; player can still open/close Phone freely.
   if (flagOn(state, 'mom_text_started') && !flagOn(state, 'mom_meeting_scheduled')) {
     const thread = state.phone['mom'] ?? state.phone['unknown'];
     const hasPending = (thread?.pendingReplyIds?.length ?? 0) > 0;
     return {
       id: 'finish_mom_texts',
       message: hasPending
-        ? 'I should finish that text conversation before I do anything else. Open Phone and reply.'
-        : 'I should check my phone. That unknown number is still sitting there.',
+        ? 'That text thread is still open. You can finish it whenever you’re ready.'
+        : 'There’s still an unread message on your phone.',
+      hard: false,
     };
   }
 
-  // 4) Scheduled café meeting day (and any day after until it happens)
   const meetingDay = Number(state.flags.mom_meeting_day ?? -1);
   if (
     flagOn(state, 'mom_meeting_scheduled') &&
@@ -863,13 +857,12 @@ export function getUrgentObligation(state: GameState): UrgentObligation | null {
     return {
       id: 'cafe_meeting',
       message:
-        'I need to meet Clara at Harborview Café today. I can’t put this off.',
+        'Clara is expecting you at Harborview Café. You can go when you’re ready.',
+      hard: false,
       allowLocationId: 'cafe',
-      allowActionIds: ['wait_corner', 'talk_clara', 'buy_coffee'],
     };
   }
 
-  // 5) Check-in day after the loan
   const checkinDay = Number(state.flags.mom_checkin_day ?? -1);
   if (
     flagOn(state, 'signed_loan') &&
@@ -880,13 +873,13 @@ export function getUrgentObligation(state: GameState): UrgentObligation | null {
     return {
       id: 'cafe_checkin',
       message:
-        'Clara was supposed to meet me at the café today. I should go there now.',
+        'Clara was supposed to meet you at the café today. Worth showing up.',
+      hard: false,
       allowLocationId: 'cafe',
-      allowActionIds: ['wait_corner', 'talk_clara', 'buy_coffee'],
     };
   }
 
-  // 6) Friday Moretti deadline day — must go to the Iron Anchor
+  // Soft warning only — skipping Friday is allowed; Saturday sleep is the bad end
   const meetDay = Number(state.flags.moretti_meet_day ?? -1);
   if (
     flagOn(state, 'moretti_contacted') &&
@@ -899,9 +892,9 @@ export function getUrgentObligation(state: GameState): UrgentObligation | null {
     return {
       id: 'moretti_friday',
       message:
-        'It’s Friday. Moretti is at the Iron Anchor. If I skip this, Saturday will not be optional.',
+        'Moretti wants you at the Iron Anchor today. You can ignore him—just know Saturday morning is not a joke.',
+      hard: false,
       allowLocationId: 'iron_anchor',
-      allowActionIds: ['sit_booth'],
     };
   }
 
@@ -909,7 +902,7 @@ export function getUrgentObligation(state: GameState): UrgentObligation | null {
 }
 
 export function isActionBlockedByObligation(state: GameState): boolean {
-  return getUrgentObligation(state) !== null;
+  return getUrgentObligation(state)?.hard === true;
 }
 
 export function obligationBlockMessage(state: GameState): string {
@@ -946,26 +939,15 @@ export function performRoomAction(
 ): GameState {
   if (!canTravel(state)) return state;
   const obligation = getUrgentObligation(state);
-  if (obligation) {
-    // Phone lock: nothing until you read the thread.
-    // Location rails: only the allowed place, and optionally only specific actions.
-    const atAllowed =
-      obligation.allowLocationId != null &&
-      state.currentLocationId === obligation.allowLocationId;
-    const actionAllowed =
-      !obligation.allowActionIds ||
-      obligation.allowActionIds.length === 0 ||
-      obligation.allowActionIds.includes(action.id);
-
-    if (obligation.id === 'phone' || !atAllowed || !actionAllowed) {
-      const draft = cloneState(state);
-      draft.lastActivity = {
-        title: obligation.id === 'phone' ? 'Phone' : 'Not now',
-        body: obligation.message,
-        changes: [],
-      };
-      return draft;
-    }
+  // Soft nudges never block actions. Hard phone lock still does.
+  if (obligation?.hard) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: obligation.message,
+      changes: [],
+    };
+    return draft;
   }
   if (action.condition && !action.condition(state, world)) return state;
   if (getRoomActionLockReason(state, action, world)) return state;
@@ -1049,10 +1031,10 @@ export function passTimeSlot(
 ): GameState {
   if (!canTravel(state)) return state;
   const obligation = getUrgentObligation(state);
-  if (obligation) {
+  if (obligation?.hard) {
     const draft = cloneState(state);
     draft.lastActivity = {
-      title: obligation.id === 'phone' ? 'Phone' : 'Not now',
+      title: 'Phone',
       body: obligation.message,
       changes: [],
     };
@@ -1089,10 +1071,10 @@ export function sleepAtApartment(
 ): GameState {
   if (!canTravel(state)) return state;
   const obligation = getUrgentObligation(state);
-  if (obligation) {
+  if (obligation?.hard) {
     const draft = cloneState(state);
     draft.lastActivity = {
-      title: obligation.id === 'phone' ? 'Phone' : 'Not now',
+      title: 'Phone',
       body: obligation.message,
       changes: [],
     };
@@ -1183,29 +1165,14 @@ export function talkToNpc(
 ): GameState {
   if (!canTravel(state)) return state;
   const obligation = getUrgentObligation(state);
-  if (obligation) {
-    if (obligation.id === 'phone') {
-      const draft = cloneState(state);
-      draft.lastActivity = {
-        title: 'Phone',
-        body: obligation.message,
-        changes: [],
-      };
-      return draft;
-    }
-    // On meeting days, only Clara (at the café) is a valid talk target
-    if (
-      (obligation.id === 'cafe_meeting' || obligation.id === 'cafe_checkin') &&
-      npcId !== 'clara'
-    ) {
-      const draft = cloneState(state);
-      draft.lastActivity = {
-        title: 'Not now',
-        body: obligation.message,
-        changes: [],
-      };
-      return draft;
-    }
+  if (obligation?.hard) {
+    const draft = cloneState(state);
+    draft.lastActivity = {
+      title: 'Phone',
+      body: obligation.message,
+      changes: [],
+    };
+    return draft;
   }
   const npc = world.npcs[npcId];
   if (!npc) return state;
