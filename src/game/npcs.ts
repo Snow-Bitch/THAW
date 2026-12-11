@@ -7,7 +7,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     role: 'Estranged Parent',
     initial: 'M',
     accentColor: '#f0a0c0',
-    bio: 'Andrew has not seen her in years. The texts sound careful, like she practiced them.',
+    bio: 'You have not seen her in years. The texts sound careful, like she practiced them.',
     scheduleSummary: ['By arrangement', 'Harborview Café'],
     talkSceneId: 'scene_cafe_meeting',
     presence: [
@@ -49,7 +49,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     role: 'Creditor · Iron Anchor',
     initial: 'V',
     accentColor: '#c8a45a',
-    bio: 'Owns the note Andrew co-signed. Collects quietly until he does not.',
+    bio: 'Owns the note you co-signed. Collects quietly until he does not.',
     scheduleSummary: ['Afternoon – Late Night', 'Iron Anchor · Pier 9'],
     talkSceneId: 'scene_iron_anchor_terms',
     presence: [

@@ -6,7 +6,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     title: 'Monday Morning',
     arcId: 'arc_prologue',
     locationId: 'apartment',
-    summary: 'Andrew wakes up in Studio 4B and tries to become a person who can go to work.',
+    summary: 'You wake up in Studio 4B and try to become someone who can go to work.',
     skippable: false,
     entryBeatId: 'half_awake',
     beats: {
@@ -15,9 +15,9 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B · Lower Harbor',
         paragraphs: [
-          'The alarm has already been snoozed once. Maybe twice. The room still smells like last night’s noodles.',
+          'You already snoozed the alarm once. Maybe twice. The room still smells like last night’s noodles.',
           'Rain on the window. Radiator knocking like it wants attention. Outside, someone drags a trash bin down the alley and swears at it.',
-          'Andrew is twenty-something, broke in the ordinary way, and not yet late enough to panic.',
+          'You are Andrew—twenty-something, broke in the ordinary way, and not yet late enough to panic.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('prologue_started', true);
@@ -40,7 +40,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B',
         paragraphs: [
-          'Nine minutes. That is the deal the phone offers, and he takes it like a sucker.',
+          'Nine minutes. That is the deal your phone offers, and you take it like a sucker.',
           'When the alarm comes back it is uglier. The light on the wall has shifted. Monday is not going to negotiate.',
         ],
         choices: [
@@ -56,8 +56,8 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B · Bed edge',
         paragraphs: [
-          'He sits on the edge of the mattress in a thin sleep tee and shorts. The laundry chair is still a laundry chair. No miracles overnight.',
-          'Harbor Slice wants him on the counter this morning. Derek will start texting if the clock gets away from him.',
+          'You sit on the edge of the mattress in a thin sleep tee and shorts. The laundry chair is still a laundry chair. No miracles overnight.',
+          'Harbor Slice wants you on the counter this morning. Derek will start texting if the clock gets away from you.',
           'First things first: bathroom. Teeth. Water that pretends to be hot. Then clothes that say you work somewhere with a name tag.',
         ],
         choices: [
@@ -73,7 +73,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B · Your Room',
         paragraphs: [
-          'Feet on cold laminate. The day is happening whether he likes it or not.',
+          'Feet on cold laminate. The day is happening whether you like it or not.',
           'Brush. Shower if the pipes cooperate. Then come back here and put on the Harbor Slice uniform from the wardrobe.',
           'Showing up in sleep clothes is a great way to get a speech from Derek, and nobody needs that before noon.',
         ],
@@ -97,7 +97,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     title: 'Phone in the Apron',
     arcId: 'arc_prologue',
     locationId: 'pizza_job',
-    summary: 'An unknown number texts Andrew mid-shift.',
+    summary: 'An unknown number texts you mid-shift.',
     skippable: false,
     entryBeatId: 'buzz',
     beats: {
@@ -107,7 +107,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         locationLabel: 'Harbor Slice · Counter',
         paragraphs: [
           'Lunch finally slows down. Derek is fighting with the oven timer like it insulted his mother. The floor is a suggestion of flour and soda stickiness.',
-          'Andrew’s phone buzzes in the apron pocket—once, then again. Unknown number. Local.',
+          'Your phone buzzes in the apron pocket—once, then again. Unknown number. Local.',
           'Most spam does not text like it is holding its breath.',
         ],
         onEnter: (ctx) => {
@@ -133,7 +133,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     title: 'Corner Table',
     arcId: 'arc_prologue',
     locationId: 'cafe',
-    summary: 'Andrew meets his mom for the first time in years.',
+    summary: 'You meet your mom for the first time in years.',
     skippable: false,
     entryBeatId: 'arrive',
     beats: {
@@ -142,8 +142,8 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Harborview Café · Corner Table',
         paragraphs: [
-          'She is already there when he pushes the door open—hands around a mug she has not touched, watching the street like it might change its mind.',
-          'For a second neither of them knows how to start. The café keeps making ordinary noise around them anyway.',
+          'She is already there when you push the door open—hands around a mug she has not touched, watching the street like it might change its mind.',
+          'For a second neither of you knows how to start. The café keeps making ordinary noise around you anyway.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('met_mom', true);
@@ -180,8 +180,8 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Harborview Café',
         paragraphs: [
-          'They talk around the years at first. Work. The apartment. Whether he is eating anything that is not beige.',
-          'She listens hard. He answers more than he meant to. Clara refills water they did not order and leaves them alone without making a thing of it.',
+          'You talk around the years at first. Work. The apartment. Whether you are eating anything that is not beige.',
+          'She listens hard. You answer more than you meant to. Clara refills water you did not order and leaves you alone without making a thing of it.',
           'It is almost normal. That is the part that hurts.',
         ],
         nextBeatId: 'cancer',
@@ -194,7 +194,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         paragraphs: [
           '“I should just say it,” she murmurs, eyes on the sugar packets. “They found it late. There’s a treatment path—private clinic, better odds—but insurance will not touch the protocol.”',
           'Her hands are shaking now. “I’ve borrowed everything I can under my own name. There’s a lender who’ll cover the rest if I can put a second signature on the paper. Someone with clean credit. Someone young.”',
-          'She looks at him. “I’m not asking because I deserve it. I’m asking because I’m scared, and you’re the only person I could still stand to scare.”',
+          'She looks at you. “I’m not asking because I deserve it. I’m asking because I’m scared, and you’re the only person I could still stand to scare.”',
         ],
         choices: [
           {
@@ -231,10 +231,10 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Notary · Two streets over',
         paragraphs: [
-          'The notary office smells like toner and wet carpet. The man in the gray suit never quite meets Andrew’s eyes.',
-          'Mom signs first. When the pen turns toward Andrew, she holds still like movement might ruin it.',
-          'He signs.',
-          'Outside, she hugs him hard enough to hurt. “Next week,” she says into his shoulder. “Same café. I’ll bring better news. Or at least better coffee.”',
+          'The notary office smells like toner and wet carpet. The man in the gray suit never quite meets your eyes.',
+          'Mom signs first. When the pen turns toward you, she holds still like movement might ruin it.',
+          'You sign.',
+          'Outside, she hugs you hard enough to hurt. “Next week,” she says into your shoulder. “Same café. I’ll bring better news. Or at least better coffee.”',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('signed_loan', true);
@@ -260,7 +260,7 @@ export const SCENES: Record<string, SceneDefinition> = {
     title: 'No Show',
     arcId: 'arc_prologue',
     locationId: 'cafe',
-    summary: 'Mom does not come. The phone has worse news.',
+    summary: 'Your mom does not come. The phone has worse news.',
     skippable: false,
     entryBeatId: 'empty',
     beats: {
@@ -269,8 +269,8 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Harborview Café · Corner Table',
         paragraphs: [
-          'Andrew gets there early. Then on time. Then late enough that the optimism starts to look stupid.',
-          'Clara stops asking if he is waiting for someone after the third look at the door.',
+          'You get there early. Then on time. Then late enough that the optimism starts to look stupid.',
+          'Clara stops asking if you are waiting for someone after the third look at the door.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('mom_no_show', true);
@@ -282,7 +282,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Harborview Café',
         paragraphs: [
-          'He opens the thread and types.',
+          'You open the thread and type.',
           'Where are you? I’m at the café.',
           'It fails.',
           'This number has blocked you.',
@@ -322,7 +322,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          'Moretti does not stand when Andrew walks over. Folder on the table. Whiskey he is not drinking. Two guys at the rail pretending the door is interesting.',
+          'Moretti does not stand when you walk over. Folder on the table. Whiskey he is not drinking. Two guys at the rail pretending the door is interesting.',
           '“Sit,” Moretti says. “You’re already expensive.”',
         ],
         onEnter: (ctx) => {
@@ -389,7 +389,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerRole: 'Creditor',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          'Moretti looks at him for a long second.',
+          'Moretti looks at you for a long second.',
           '“I offered the polite version,” he says. “Remember that.”',
           'He closes the folder and nods at the rail. The two men stand up.',
           'There is not much of a chase. Alleys behind Pier 9 do not make the morning news.',
@@ -397,7 +397,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         onEnter: (ctx) => {
           ctx.setFlag('early_bad_ending', true);
           ctx.markGameOver(
-            'BAD ENDING 0 — Principal recovered. Andrew refused the placement. What happens behind the Iron Anchor stays off the record.',
+            'BAD ENDING 0 — Principal recovered. You refused the placement. What happens behind the Iron Anchor stays off the record.',
           );
         },
         choices: [
@@ -479,7 +479,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         locationLabel: 'Harborview Café',
         paragraphs: [
           '“Rain’s supposed to quit by evening,” Clara says. “I don’t believe the app, but I like optimism as a hobby.”',
-          'She tips a little extra foam onto his cup without commenting on it. “You look like you needed the good pour.”',
+          'She tips a little extra foam onto your cup without commenting on it. “You look like you needed the good pour.”',
         ],
         choices: [
           {

@@ -229,7 +229,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     name: 'Your Apartment',
     subtitle: 'Studio 4B · Lower Harbor',
     description:
-      'A cramped fourth-floor walk-up. One window, one radiator, one life that still mostly fits inside these walls.',
+      'Your cramped fourth-floor walk-up. One window, one radiator, one life that still mostly fits inside these walls.',
     travelTime: 0,
     isHome: true,
     subLocations: [
@@ -496,7 +496,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
     name: 'Harbor Slice',
     subtitle: 'Pizza Joint · Ferry Row',
     description:
-      'Ticket printer, heat lamps, and a tip jar that never quite fills. Andrew’s weekday paycheck lives here.',
+      'Ticket printer, heat lamps, and a tip jar that never quite fills. Your weekday paycheck lives here.',
     travelTime: 1,
     unlockHint: 'Put on your Harbor Slice uniform in Your Room after the bathroom.',
     subLocations: [
