@@ -5,8 +5,8 @@ import {NPCS} from './npcs';
 import {SCENES} from './scenes';
 
 export const GAME_WORLD: GameWorld = {
-  title: 'Velvet Ledger',
-  subtitle: 'A Lower Harbor life-sim',
+  title: 'The House Always Wins',
+  subtitle: 'A Lower Harbor story',
   startSceneId: 'scene_monday_wake',
   initialLocationId: 'apartment',
   initialSubLocationId: 'apt_room',

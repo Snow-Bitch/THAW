@@ -66,11 +66,11 @@ export function TitleScreen({
                 Lower Harbor · Life Sim
               </p>
               <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight text-[var(--text-primary)]">
-                Velvet Ledger
+                The House Always Wins
               </h1>
               <p className="text-base text-[var(--text-secondary)] leading-relaxed">
-                You are Andrew. Tiny apartment. Pizza job. A week that is about to stop
-                being ordinary.
+                Andrew’s rent is late, the pizza job pays in cash and backache, and
+                nobody has called from that number in years. Until now.
               </p>
             </div>
 
@@ -117,7 +117,7 @@ export function TitleScreen({
             </div>
             <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
               <p>
-                <strong className="text-[var(--text-primary)]">Velvet Ledger</strong> is
+                <strong className="text-[var(--text-primary)]">The House Always Wins</strong> is
                 fiction for adults. It includes explicit sexual content, feminization,
                 power imbalance, crime, and situations that can feel uncomfortable on
                 purpose.
