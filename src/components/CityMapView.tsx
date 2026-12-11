@@ -3,6 +3,7 @@ import {
   canTravel,
   findArrivalSceneId,
   getNpcsAtLocation,
+  getUrgentObligation,
 } from '../engine/gameEngine';
 import type {GameState, GameWorld} from '../engine/types';
 
@@ -20,6 +21,7 @@ export function CityMapView({
   onBackToLocation,
 }: CityMapViewProps) {
   const travelAllowed = canTravel(state);
+  const obligation = getUrgentObligation(state);
   const districts = Object.values(world.districts).sort(
     (a, b) => a.order - b.order,
   );
@@ -71,6 +73,11 @@ export function CityMapView({
                 {locs.map((loc) => {
                   const unlocked = state.unlockedLocationIds.includes(loc.id);
                   const isHere = state.currentLocationId === loc.id;
+                  const blockedByObligation =
+                    !!obligation?.allowLocationId &&
+                    loc.id !== obligation.allowLocationId;
+                  const canGoHere =
+                    travelAllowed && unlocked && !isHere && !blockedByObligation;
                   const npcsHere = unlocked
                     ? getNpcsAtLocation(state, loc.id, world)
                     : [];
@@ -81,6 +88,8 @@ export function CityMapView({
                     loc.subLocations.some((sub) =>
                       sub.hasEventBadge ? sub.hasEventBadge(state, world) : false,
                     );
+                  const isRequired =
+                    obligation?.allowLocationId === loc.id && !isHere;
 
                   return (
                     <div
@@ -88,9 +97,11 @@ export function CityMapView({
                       className={`p-4 rounded-[12px] border flex flex-col justify-between gap-4 ${
                         isHere
                           ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)]'
-                          : unlocked
-                            ? 'bg-[var(--bg-card)] border-[var(--border-subtle)]'
-                            : 'bg-[var(--bg-card)]/50 border-[var(--border-subtle)] opacity-65'
+                          : isRequired
+                            ? 'bg-[var(--bg-card)] border-[var(--accent-danger)]'
+                            : unlocked && !blockedByObligation
+                              ? 'bg-[var(--bg-card)] border-[var(--border-subtle)]'
+                              : 'bg-[var(--bg-card)]/50 border-[var(--border-subtle)] opacity-65'
                       }`}
                     >
                       <div className="space-y-2">
@@ -160,13 +171,13 @@ export function CityMapView({
                         {unlocked && !isHere && (
                           <button
                             type="button"
-                            disabled={!travelAllowed}
+                            disabled={!canGoHere}
                             aria-label={`Travel to ${loc.name}`}
                             onClick={() => onTravel(loc.id)}
                             className="min-h-[34px] px-3.5 rounded-[8px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] font-semibold text-xs inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 cursor-pointer"
                           >
                             <Navigation className="w-3 h-3" aria-hidden="true" />
-                            <span>Travel</span>
+                            <span>{isRequired ? 'Go now' : 'Travel'}</span>
                           </button>
                         )}
                       </div>

@@ -813,41 +813,100 @@ export type UrgentObligation = {
   message: string;
   /** Travel is only allowed to this location (if set). */
   allowLocationId?: string;
+  /**
+   * If set, only these room action ids are allowed while at allowLocationId.
+   * Everything else is blocked with `message`.
+   */
+  allowActionIds?: string[];
 };
 
+function flagOn(state: GameState, key: string): boolean {
+  const v = state.flags[key];
+  return v === true || v === 1 || v === 'true';
+}
+
 export function getUrgentObligation(state: GameState): UrgentObligation | null {
-  if (state.flags.must_check_phone === true) {
+  // 1) Forced phone reads
+  if (flagOn(state, 'must_check_phone')) {
     return {
       id: 'phone',
       message: phoneCheckBlockMessage(),
     };
   }
 
+  // 2) Day 1 after dressing: must work the pizza shift (starts Mom's texts)
+  if (flagOn(state, 'tut_uniform_on') && !flagOn(state, 'mom_text_started')) {
+    return {
+      id: 'day1_work',
+      message:
+        'I need to get to Harbor Slice and work my shift. Standing around the apartment won’t pay rent.',
+      allowLocationId: 'pizza_job',
+      allowActionIds: ['work_shift'],
+    };
+  }
+
+  // 3) Mom texted but the thread isn’t finished / meeting not scheduled
+  if (flagOn(state, 'mom_text_started') && !flagOn(state, 'mom_meeting_scheduled')) {
+    const thread = state.phone['mom'] ?? state.phone['unknown'];
+    const hasPending = (thread?.pendingReplyIds?.length ?? 0) > 0;
+    return {
+      id: 'phone',
+      message: hasPending
+        ? 'I should finish that text conversation before I do anything else.'
+        : 'I should check my phone. That unknown number is still sitting there.',
+    };
+  }
+
+  // 4) Scheduled café meeting day (and any day after until it happens)
   const meetingDay = Number(state.flags.mom_meeting_day ?? -1);
   if (
-    state.flags.mom_meeting_scheduled === true &&
-    state.flags.met_mom !== true &&
+    flagOn(state, 'mom_meeting_scheduled') &&
+    !flagOn(state, 'met_mom') &&
     meetingDay > 0 &&
     state.day >= meetingDay
   ) {
     return {
       id: 'cafe_meeting',
-      message: 'I need to meet Clara at Harborview Café today. I shouldn’t put this off.',
+      message:
+        'I need to meet Clara at Harborview Café today. I can’t put this off.',
       allowLocationId: 'cafe',
+      allowActionIds: ['wait_corner', 'talk_clara', 'buy_coffee'],
     };
   }
 
+  // 5) Check-in day after the loan
   const checkinDay = Number(state.flags.mom_checkin_day ?? -1);
   if (
-    state.flags.signed_loan === true &&
-    state.flags.mom_no_show !== true &&
+    flagOn(state, 'signed_loan') &&
+    !flagOn(state, 'mom_no_show') &&
     checkinDay > 0 &&
     state.day >= checkinDay
   ) {
     return {
       id: 'cafe_checkin',
-      message: 'Clara was supposed to meet me at the café today. I should go.',
+      message:
+        'Clara was supposed to meet me at the café today. I should go there now.',
       allowLocationId: 'cafe',
+      allowActionIds: ['wait_corner', 'talk_clara', 'buy_coffee'],
+    };
+  }
+
+  // 6) Friday Moretti deadline day — must go to the Iron Anchor
+  const meetDay = Number(state.flags.moretti_meet_day ?? -1);
+  if (
+    flagOn(state, 'moretti_contacted') &&
+    !flagOn(state, 'met_moretti') &&
+    meetDay > 0 &&
+    state.day >= meetDay &&
+    Number(state.flags.moretti_deadline_day) > 0 &&
+    state.day < Number(state.flags.moretti_deadline_day)
+  ) {
+    return {
+      id: 'moretti_friday',
+      message:
+        'It’s Friday. Moretti is at the Iron Anchor. If I skip this, Saturday will not be optional.',
+      allowLocationId: 'iron_anchor',
+      allowActionIds: ['sit_booth'],
     };
   }
 
@@ -894,12 +953,16 @@ export function performRoomAction(
   const obligation = getUrgentObligation(state);
   if (obligation) {
     // Phone lock: nothing until you read the thread.
-    // Meeting lock: block time-wasters everywhere except the required location,
-    // so café actions (talk to Clara / sit at the table) still work.
+    // Location rails: only the allowed place, and optionally only specific actions.
     const atAllowed =
       obligation.allowLocationId != null &&
       state.currentLocationId === obligation.allowLocationId;
-    if (obligation.id === 'phone' || !atAllowed) {
+    const actionAllowed =
+      !obligation.allowActionIds ||
+      obligation.allowActionIds.length === 0 ||
+      obligation.allowActionIds.includes(action.id);
+
+    if (obligation.id === 'phone' || !atAllowed || !actionAllowed) {
       const draft = cloneState(state);
       draft.lastActivity = {
         title: obligation.id === 'phone' ? 'Phone' : 'Not now',
@@ -1399,9 +1462,27 @@ export function markPhoneThreadRead(
   if (draft.phone[contactId]) {
     draft.phone[contactId].unread = 0;
   }
-  // Forced phone checks clear as soon as you open the thread
+  // Clear forced phone only when the urgent thread no longer needs a reply
+  // and the story is not waiting on a scheduled meeting from this conversation.
   if (draft.flags.must_check_phone === true) {
-    draft.flags.must_check_phone = false;
+    const stillNeedsMomReply =
+      flagOn(draft, 'mom_text_started') &&
+      !flagOn(draft, 'mom_meeting_scheduled') &&
+      ((draft.phone['mom']?.pendingReplyIds?.length ?? 0) > 0 ||
+        (draft.phone['unknown']?.pendingReplyIds?.length ?? 0) > 0);
+    if (!stillNeedsMomReply && flagOn(draft, 'mom_meeting_scheduled')) {
+      draft.flags.must_check_phone = false;
+    } else if (
+      !stillNeedsMomReply &&
+      flagOn(draft, 'moretti_contacted') &&
+      contactId === 'moretti'
+    ) {
+      // Moretti summons: reading is enough to clear the forced open
+      draft.flags.must_check_phone = false;
+    } else if (!stillNeedsMomReply && !flagOn(draft, 'mom_text_started')) {
+      draft.flags.must_check_phone = false;
+    }
+    // If Mom still needs a reply, keep the lock until they answer
   }
   return draft;
 }

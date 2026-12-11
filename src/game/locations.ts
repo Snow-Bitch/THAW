@@ -636,7 +636,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             label: 'Sit and wait',
             subtitle: 'Hold the table. See if anyone comes.',
             energyCost: 0,
-            timeAdvance: 1,
+            timeAdvance: 0,
             onPerform: (ctx) => {
               if (
                 ctx.state.flags.mom_meeting_scheduled === true &&
@@ -644,7 +644,8 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 ctx.state.day >= Number(ctx.state.flags.mom_meeting_day) &&
                 ctx.state.flags.met_mom !== true
               ) {
-                return 'You are in the right place. She should be here.';
+                ctx.setFlag('__startScene', 'scene_cafe_meeting');
+                return 'You take the corner table. The door keeps opening.';
               }
               if (
                 ctx.state.flags.signed_loan === true &&
@@ -652,8 +653,10 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 ctx.state.day >= Number(ctx.state.flags.mom_checkin_day) &&
                 ctx.state.flags.mom_no_show !== true
               ) {
-                return 'The corner table stays empty longer than it should.';
+                ctx.setFlag('__startScene', 'scene_cafe_no_show');
+                return 'You take the corner table. Minutes stretch.';
               }
+              ctx.advanceTime(1);
               return 'You nurse a coffee and watch ferry lights smear across the glass.';
             },
           },

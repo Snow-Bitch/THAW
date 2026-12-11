@@ -92,13 +92,24 @@ export default function App() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [saveRefreshKey, setSaveRefreshKey] = useState(0);
 
-  // Force the phone UI open when a mandatory message arrives (e.g. Moretti Thursday morning)
+  // Force the phone UI open for mandatory reads / unfinished Mom thread
   useEffect(() => {
     if (phase !== 'playing') return;
-    if (gameState.flags.must_check_phone === true && activeView !== 'phone') {
+    if (activeView === 'phone') return;
+    const mustPhone =
+      gameState.flags.must_check_phone === true ||
+      (gameState.flags.mom_text_started === true &&
+        gameState.flags.mom_meeting_scheduled !== true);
+    if (mustPhone) {
       setActiveView('phone');
     }
-  }, [phase, gameState.flags.must_check_phone, activeView, gameState]);
+  }, [
+    phase,
+    gameState.flags.must_check_phone,
+    gameState.flags.mom_text_started,
+    gameState.flags.mom_meeting_scheduled,
+    activeView,
+  ]);
 
 
   useEffect(() => {

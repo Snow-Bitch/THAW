@@ -112,6 +112,7 @@ export const SCENES: Record<string, SceneDefinition> = {
         ],
         onEnter: (ctx) => {
           ctx.setFlag('mom_text_started', true);
+          ctx.setFlag('must_check_phone', true);
           ctx.triggerMessage('mom_text_1');
         },
         choices: [
@@ -121,6 +122,7 @@ export const SCENES: Record<string, SceneDefinition> = {
             onChoose: (ctx) => {
               ctx.setFlag('pending_phone_open', true);
               ctx.setFlag('pending_phone_contact', 'mom');
+              ctx.setFlag('must_check_phone', true);
             },
           },
         ],

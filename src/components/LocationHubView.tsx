@@ -12,6 +12,7 @@ import {
   getNpcsAtLocation,
   getRoomActionLockReason,
   getTimeSlot,
+  getUrgentObligation,
 } from '../engine/gameEngine';
 import type {GameState, GameWorld, RoomAction} from '../engine/types';
 
@@ -44,6 +45,7 @@ export function LocationHubView({
   const activeSub =
     location.subLocations.find((s) => s.id === state.selectedSubLocationId) ??
     null;
+  const obligation = getUrgentObligation(state);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -84,7 +86,28 @@ export function LocationHubView({
           </div>
         </div>
 
-        {state.flags.tut_uniform_on === true &&
+        {obligation && (
+          <div className="p-3.5 rounded-[10px] bg-[var(--accent-danger)]/10 border border-[var(--accent-danger)]/40 text-sm text-[var(--text-primary)]">
+            <strong className="text-[var(--accent-danger)]">Right now:</strong>{' '}
+            {obligation.message}
+            {obligation.allowLocationId &&
+              state.currentLocationId !== obligation.allowLocationId && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    onClick={onOpenMap}
+                    className="font-semibold text-[var(--accent-primary)] underline underline-offset-2 cursor-pointer"
+                  >
+                    Open Travel · City Map
+                  </button>
+                </>
+              )}
+          </div>
+        )}
+
+        {!obligation &&
+          state.flags.tut_uniform_on === true &&
           state.flags.mom_text_started !== true &&
           state.currentLocationId === 'apartment' && (
           <div className="p-3.5 rounded-[10px] bg-[var(--accent-primary)]/12 border border-[var(--accent-primary)]/40 text-sm text-[var(--text-primary)]">

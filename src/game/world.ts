@@ -233,6 +233,7 @@ export const GAME_WORLD: GameWorld = {
       onSelect: (ctx) => {
         ctx.setFlag('mom_meeting_scheduled', true);
         ctx.setFlag('mom_meeting_day', ctx.state.day + 2);
+        ctx.setFlag('must_check_phone', false);
         ctx.unlockLocation('cafe');
         ctx.triggerMessage('mom_text_3');
       },
