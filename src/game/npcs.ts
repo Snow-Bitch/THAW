@@ -16,7 +16,8 @@ export const NPCS: Record<string, NpcDefinition> = {
         subLocationId: 'cafe_corner',
         timeSlots: ['Afternoon', 'Evening'],
         condition: (s) =>
-          s.flags.mom_meeting_day != null &&
+          s.flags.mom_meeting_scheduled === true &&
+          Number(s.flags.mom_meeting_day) > 0 &&
           s.day >= Number(s.flags.mom_meeting_day) &&
           s.flags.met_mom !== true,
         statusText: 'Waiting at the corner table by the rainy window',
@@ -24,14 +25,18 @@ export const NPCS: Record<string, NpcDefinition> = {
     ],
     getQuestHint: (s) => {
       if (s.flags.met_mom === true && s.flags.mom_no_show !== true) {
-        if (s.flags.mom_checkin_day != null && s.day < Number(s.flags.mom_checkin_day)) {
+        if (Number(s.flags.mom_checkin_day) > 0 && s.day < Number(s.flags.mom_checkin_day)) {
           return `Check in with Mom at the café on Day ${s.flags.mom_checkin_day}.`;
         }
-        if (s.flags.mom_checkin_day != null && s.day >= Number(s.flags.mom_checkin_day)) {
+        if (Number(s.flags.mom_checkin_day) > 0 && s.day >= Number(s.flags.mom_checkin_day)) {
           return 'Mom asked to meet again at Harborview Café.';
         }
       }
-      if (s.flags.mom_meeting_day != null && s.flags.met_mom !== true) {
+      if (
+        s.flags.mom_meeting_scheduled === true &&
+        Number(s.flags.mom_meeting_day) > 0 &&
+        s.flags.met_mom !== true
+      ) {
         return `Meet Mom at Harborview Café on Day ${s.flags.mom_meeting_day}.`;
       }
       return null;
@@ -68,7 +73,7 @@ export const NPCS: Record<string, NpcDefinition> = {
       if (s.flags.agreed_to_undercover === true) {
         return 'Work the undercover placement and keep Moretti fed with usable intel.';
       }
-      if (s.flags.moretti_deadline_day != null && s.flags.met_moretti !== true) {
+      if (Number(s.flags.moretti_deadline_day) > 0 && s.flags.met_moretti !== true) {
         return `Meet Moretti at The Iron Anchor before Day ${s.flags.moretti_deadline_day}, or his people collect another way.`;
       }
       return null;

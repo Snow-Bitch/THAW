@@ -225,7 +225,7 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
               ctx.setStat('energy', ctx.state.stats.maxEnergy);
               ctx.adjustStat('willpower', 3);
               if (
-                ctx.state.flags.moretti_deadline_day != null &&
+                Number(ctx.state.flags.moretti_deadline_day) > 0 &&
                 ctx.state.day >= Number(ctx.state.flags.moretti_deadline_day) &&
                 ctx.state.flags.met_moretti !== true
               ) {
@@ -395,13 +395,22 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             onPerform: (ctx) => {
               const s = ctx.state;
               const lines = [`It is Day ${s.day}.`];
-              if (s.flags.mom_meeting_day != null && s.flags.met_mom !== true) {
+              if (
+                Number(s.flags.mom_meeting_day) > 0 &&
+                s.flags.met_mom !== true
+              ) {
                 lines.push(`Café with Mom: Day ${s.flags.mom_meeting_day}.`);
               }
-              if (s.flags.mom_checkin_day != null && s.flags.mom_no_show !== true) {
+              if (
+                Number(s.flags.mom_checkin_day) > 0 &&
+                s.flags.mom_no_show !== true
+              ) {
                 lines.push(`Mom check-in: Day ${s.flags.mom_checkin_day}.`);
               }
-              if (s.flags.moretti_deadline_day != null && s.flags.met_moretti !== true) {
+              if (
+                Number(s.flags.moretti_deadline_day) > 0 &&
+                s.flags.met_moretti !== true
+              ) {
                 lines.push(
                   `Moretti wants you at the Iron Anchor before Day ${s.flags.moretti_deadline_day}. Missing him is not survivable.`,
                 );
@@ -529,24 +538,30 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         name: 'Corner Table',
         subtitle: 'Window seat. Best place in the room to wait for someone.',
         hasEventBadge: (s) =>
-          (s.flags.mom_meeting_day != null &&
+          (s.flags.mom_meeting_scheduled === true &&
+            Number(s.flags.mom_meeting_day) > 0 &&
             s.day >= Number(s.flags.mom_meeting_day) &&
             s.flags.met_mom !== true) ||
-          (s.flags.mom_checkin_day != null &&
+          (s.flags.signed_loan === true &&
+            Number(s.flags.mom_checkin_day) > 0 &&
             s.day >= Number(s.flags.mom_checkin_day) &&
             s.flags.mom_no_show !== true),
         autoTriggerSceneId: (s) => {
           if (
-            s.flags.mom_meeting_day != null &&
+            s.flags.mom_meeting_scheduled === true &&
+            Number(s.flags.mom_meeting_day) > 0 &&
             s.day >= Number(s.flags.mom_meeting_day) &&
-            s.flags.met_mom !== true
+            s.flags.met_mom !== true &&
+            !s.completedSceneIds.includes('scene_cafe_meeting')
           ) {
             return 'scene_cafe_meeting';
           }
           if (
-            s.flags.mom_checkin_day != null &&
+            s.flags.signed_loan === true &&
+            Number(s.flags.mom_checkin_day) > 0 &&
             s.day >= Number(s.flags.mom_checkin_day) &&
-            s.flags.mom_no_show !== true
+            s.flags.mom_no_show !== true &&
+            !s.completedSceneIds.includes('scene_cafe_no_show')
           ) {
             return 'scene_cafe_no_show';
           }
@@ -561,14 +576,16 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
             timeAdvance: 1,
             onPerform: (ctx) => {
               if (
-                ctx.state.flags.mom_meeting_day != null &&
+                ctx.state.flags.mom_meeting_scheduled === true &&
+                Number(ctx.state.flags.mom_meeting_day) > 0 &&
                 ctx.state.day >= Number(ctx.state.flags.mom_meeting_day) &&
                 ctx.state.flags.met_mom !== true
               ) {
                 return 'You are in the right place. She should be here.';
               }
               if (
-                ctx.state.flags.mom_checkin_day != null &&
+                ctx.state.flags.signed_loan === true &&
+                Number(ctx.state.flags.mom_checkin_day) > 0 &&
                 ctx.state.day >= Number(ctx.state.flags.mom_checkin_day) &&
                 ctx.state.flags.mom_no_show !== true
               ) {
@@ -638,7 +655,11 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         hasEventBadge: (s) =>
           s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
         autoTriggerSceneId: (s) => {
-          if (s.flags.moretti_contacted === true && s.flags.met_moretti !== true) {
+          if (
+            s.flags.moretti_contacted === true &&
+            s.flags.met_moretti !== true &&
+            !s.completedSceneIds.includes('scene_iron_anchor_terms')
+          ) {
             return 'scene_iron_anchor_terms';
           }
           return null;

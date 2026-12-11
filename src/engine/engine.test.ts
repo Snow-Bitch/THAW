@@ -8,6 +8,7 @@ import {
   getActiveSceneAndBeat,
   performRoomAction,
   sendPhoneReply,
+  selectSubLocation,
   travelToLocation,
 } from './gameEngine.ts';
 import {GAME_WORLD} from '../game/world.ts';
@@ -89,4 +90,44 @@ test('phone replies schedule cafe meeting two days out', () => {
 
   assert.equal(state.flags.mom_meeting_scheduled, true);
   assert.equal(Number(state.flags.mom_meeting_day), state.day + 2);
+});
+
+
+test('cafe no-show must not fire before check-in day', () => {
+  let state = createInitialState(GAME_WORLD);
+  // Simulate scheduled meeting without having signed yet
+  state = {
+    ...state,
+    activeScene: null,
+    day: 3,
+    flags: {
+      ...state.flags,
+      tut_uniform_on: true,
+      mom_meeting_scheduled: true,
+      mom_meeting_day: 3,
+      met_mom: false,
+      signed_loan: false,
+      mom_checkin_day: -1,
+    },
+    unlockedLocationIds: [...state.unlockedLocationIds, 'cafe', 'pizza_job'],
+  };
+  state = travelToLocation(state, 'cafe', GAME_WORLD);
+  assert.equal(state.activeScene?.sceneId, 'scene_cafe_meeting');
+
+  // After meeting+sign, same day must NOT no-show
+  state = {
+    ...state,
+    activeScene: null,
+    day: 3,
+    flags: {
+      ...state.flags,
+      met_mom: true,
+      signed_loan: true,
+      mom_checkin_day: 10,
+      mom_no_show: false,
+    },
+    completedSceneIds: ['scene_cafe_meeting'],
+  };
+  const sub = selectSubLocation(state, 'cafe_corner', GAME_WORLD);
+  assert.equal(sub.activeScene, null, 'no-show must wait until check-in day');
 });

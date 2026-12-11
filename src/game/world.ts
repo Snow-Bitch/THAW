@@ -58,15 +58,15 @@ export const GAME_WORLD: GameWorld = {
     tutorial_day1_done: false,
     mom_text_started: false,
     mom_meeting_scheduled: false,
-    mom_meeting_day: 0,
+    mom_meeting_day: -1,
     met_mom: false,
     signed_loan: false,
-    mom_checkin_day: 0,
+    mom_checkin_day: -1,
     mom_no_show: false,
     mom_blocked: false,
     moretti_contacted: false,
-    moretti_meet_day: 0,
-    moretti_deadline_day: 0,
+    moretti_meet_day: -1,
+    moretti_deadline_day: -1,
     met_moretti: false,
     agreed_to_undercover: false,
     early_bad_ending: false,
@@ -324,7 +324,7 @@ export const GAME_WORLD: GameWorld = {
       condition: (s) =>
         s.flags.mom_meeting_scheduled === true &&
         s.flags.met_mom !== true &&
-        s.flags.mom_meeting_day != null &&
+        Number(s.flags.mom_meeting_day) > 0 &&
         s.day >= Number(s.flags.mom_meeting_day),
     },
     {
@@ -336,7 +336,7 @@ export const GAME_WORLD: GameWorld = {
       condition: (s) =>
         s.flags.signed_loan === true &&
         s.flags.mom_no_show !== true &&
-        s.flags.mom_checkin_day != null &&
+        Number(s.flags.mom_checkin_day) > 0 &&
         s.day >= Number(s.flags.mom_checkin_day),
     },
     {
