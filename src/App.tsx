@@ -92,24 +92,15 @@ export default function App() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [saveRefreshKey, setSaveRefreshKey] = useState(0);
 
-  // Force the phone UI open for mandatory reads / unfinished Mom thread
+  // Force Phone open only while must_check_phone is set (clears when the thread is opened).
+  // Unfinished Mom texts still block other actions via obligations, without trapping the UI.
   useEffect(() => {
     if (phase !== 'playing') return;
     if (activeView === 'phone') return;
-    const mustPhone =
-      gameState.flags.must_check_phone === true ||
-      (gameState.flags.mom_text_started === true &&
-        gameState.flags.mom_meeting_scheduled !== true);
-    if (mustPhone) {
+    if (gameState.flags.must_check_phone === true) {
       setActiveView('phone');
     }
-  }, [
-    phase,
-    gameState.flags.must_check_phone,
-    gameState.flags.mom_text_started,
-    gameState.flags.mom_meeting_scheduled,
-    activeView,
-  ]);
+  }, [phase, gameState.flags.must_check_phone, activeView]);
 
 
   useEffect(() => {

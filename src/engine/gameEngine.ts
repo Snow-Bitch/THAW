@@ -701,21 +701,15 @@ export function travelToLocation(
 ): GameState {
   const obligation = getUrgentObligation(state);
   if (obligation) {
-    // Phone lock: nowhere until you open the thread
-    if (obligation.id === 'phone') {
+    // No allowed location (e.g. finish texts): block all travel
+    // Allowed location set: only that destination is open
+    const travelOk =
+      obligation.allowLocationId != null &&
+      locationId === obligation.allowLocationId;
+    if (!travelOk) {
       const draft = cloneState(state);
       draft.lastActivity = {
-        title: 'Phone',
-        body: obligation.message,
-        changes: [],
-      };
-      return draft;
-    }
-    // Meeting days: only the café is allowed
-    if (obligation.allowLocationId && locationId !== obligation.allowLocationId) {
-      const draft = cloneState(state);
-      draft.lastActivity = {
-        title: 'Not now',
+        title: obligation.id === 'phone' || obligation.id === 'finish_mom_texts' ? 'Phone' : 'Not now',
         body: obligation.message,
         changes: [],
       };
@@ -846,13 +840,14 @@ export function getUrgentObligation(state: GameState): UrgentObligation | null {
   }
 
   // 3) Mom texted but the thread isn’t finished / meeting not scheduled
+  // Blocks world actions; player can still open/close Phone freely.
   if (flagOn(state, 'mom_text_started') && !flagOn(state, 'mom_meeting_scheduled')) {
     const thread = state.phone['mom'] ?? state.phone['unknown'];
     const hasPending = (thread?.pendingReplyIds?.length ?? 0) > 0;
     return {
-      id: 'phone',
+      id: 'finish_mom_texts',
       message: hasPending
-        ? 'I should finish that text conversation before I do anything else.'
+        ? 'I should finish that text conversation before I do anything else. Open Phone and reply.'
         : 'I should check my phone. That unknown number is still sitting there.',
     };
   }
@@ -1462,27 +1457,10 @@ export function markPhoneThreadRead(
   if (draft.phone[contactId]) {
     draft.phone[contactId].unread = 0;
   }
-  // Clear forced phone only when the urgent thread no longer needs a reply
-  // and the story is not waiting on a scheduled meeting from this conversation.
+  // Opening a thread clears the one-shot force-open. Story rails still block
+  // other actions until required replies are done (see getUrgentObligation).
   if (draft.flags.must_check_phone === true) {
-    const stillNeedsMomReply =
-      flagOn(draft, 'mom_text_started') &&
-      !flagOn(draft, 'mom_meeting_scheduled') &&
-      ((draft.phone['mom']?.pendingReplyIds?.length ?? 0) > 0 ||
-        (draft.phone['unknown']?.pendingReplyIds?.length ?? 0) > 0);
-    if (!stillNeedsMomReply && flagOn(draft, 'mom_meeting_scheduled')) {
-      draft.flags.must_check_phone = false;
-    } else if (
-      !stillNeedsMomReply &&
-      flagOn(draft, 'moretti_contacted') &&
-      contactId === 'moretti'
-    ) {
-      // Moretti summons: reading is enough to clear the forced open
-      draft.flags.must_check_phone = false;
-    } else if (!stillNeedsMomReply && !flagOn(draft, 'mom_text_started')) {
-      draft.flags.must_check_phone = false;
-    }
-    // If Mom still needs a reply, keep the lock until they answer
+    draft.flags.must_check_phone = false;
   }
   return draft;
 }
