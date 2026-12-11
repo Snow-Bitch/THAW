@@ -6,6 +6,7 @@ import {
   PanelLeftOpen,
   Smartphone,
   Sun,
+  Undo2,
   X,
 } from 'lucide-react';
 import {CityMapView} from './components/CityMapView';
@@ -184,12 +185,22 @@ export default function App() {
 
   const commitTransition = useCallback(
     (nextState: GameState, recordHistory = true) => {
-      if (recordHistory) {
+      // Blocked story-rail clicks set __noHistory so they don't eat Undo steps
+      const skipHistory = nextState.flags.__noHistory === true;
+      let cleaned = nextState;
+      if (skipHistory) {
+        cleaned = {
+          ...nextState,
+          flags: {...nextState.flags},
+        };
+        delete cleaned.flags.__noHistory;
+      }
+      if (recordHistory && !skipHistory) {
         setUndoStack((prev) => [...prev.slice(-19), gameState]);
         setRedoStack([]);
       }
-      setGameState(nextState);
-      persistAutosave(nextState);
+      setGameState(cleaned);
+      persistAutosave(cleaned);
     },
     [gameState, persistAutosave],
   );
@@ -494,6 +505,21 @@ export default function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          // redo handled below via button; shift+z → redo
+          setRedoStack((rs) => {
+            if (rs.length === 0) return rs;
+            return rs;
+          });
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+        return;
+      }
+
       if (e.key === 'Escape') {
         e.preventDefault();
         if (mobileDrawerOpen) setMobileDrawerOpen(false);
@@ -522,7 +548,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeView, gameState, handleChooseOption, mobileDrawerOpen, phase]);
+  }, [activeView, gameState, handleChooseOption, handleRedo, handleUndo, mobileDrawerOpen, phase]);
 
   const unreadMessages = getTotalUnreadMessages(gameState);
   const inActiveScene =
@@ -609,6 +635,17 @@ export default function App() {
           <span className="font-semibold text-[var(--accent-tertiary)]">
             ${gameState.stats.cash}
           </span>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={undoStack.length === 0}
+            aria-label="Undo"
+            title="Undo (Ctrl+Z)"
+            className="min-h-[32px] px-2.5 rounded-[6px] bg-[var(--bg-card)] border border-[var(--border-default)] inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--accent-primary)] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Undo2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            <span className="hidden sm:inline font-medium">Undo</span>
+          </button>
           <button
             type="button"
             onClick={() => handleSelectView('phone')}
