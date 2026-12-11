@@ -111,8 +111,9 @@ export const SCENES: Record<string, SceneDefinition> = {
           'Most spam does not text like it is holding its breath.',
         ],
         onEnter: (ctx) => {
+          // Deliver the text in the background, but do not force the Phone UI
+          // until the player continues past this beat.
           ctx.setFlag('mom_text_started', true);
-          ctx.setFlag('must_check_phone', true);
           ctx.triggerMessage('mom_text_1');
         },
         choices: [
