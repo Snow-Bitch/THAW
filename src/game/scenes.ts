@@ -553,9 +553,9 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B',
         paragraphs: [
-          'The text is still on your screen when the room goes quiet in a way that has nothing to do with the radiator.',
+          'You read the text twice. Then a third time, slower, like the words might rearrange themselves into something less personal.',
           'Vincent Moretti.',
-          'You know the name the way people in Lower Harbor know which alleys flood and which bars take IOUs. Loan shark. Pier Row. Stories that always end with somebody quieter than they used to be.',
+          'Everybody in Lower Harbor has heard the name. Loan money when banks won’t. Collections when people get creative about paying. The stories don’t usually end with a warning letter and a polite court date.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('moretti_dread_done', true);
@@ -568,14 +568,15 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B',
         paragraphs: [
-          'Half a million. Your signature. A clinic that already feels like paper in your hands.',
-          'Friday. Iron Anchor. Pier 9.',
-          'Your mouth is dry. Missing him is not a real option. People who ghost Moretti do not get to complain about the follow-up.',
+          'Five hundred thousand. Your name on the note. Clara gone. A clinic that was never going to answer the phone.',
+          'Iron Anchor. Pier 9. Friday.',
+          'Your hands are cold. You tell yourself it’s the radiator, the draft under the door, anything but the part of your brain that keeps replaying the kinds of stories people only tell after a few drinks and a long look at the exit.',
+          'You can show up. Or you can find out what “we find you Saturday morning” means when it isn’t a figure of speech.',
         ],
         choices: [
           {
             id: 'steady',
-            label: 'Try to steady your breathing',
+            label: 'Put the phone face-down and try to breathe',
             onChoose: (ctx) => {
               ctx.adjustStat('willpower', -3);
               ctx.adjustStat('heat', 4);
@@ -600,20 +601,32 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Studio 4B',
         paragraphs: [
-          'The lock gives before you are fully awake.',
-          'Not a polite knock. Not a landlord key. The door hits the chain and the chain loses.',
-          'Two men are already in the room. One of them has a hand over your mouth before you can make a useful sound.',
+          'Saturday starts with the wrong kind of noise.',
+          'Not the radiator. Not a neighbor. The door takes the chain hard enough that the hardware screams, then gives. Wood splinters. The hallway light spills in behind two shapes that already know the layout of a room this small.',
+          'You don’t make it out of bed cleanly. A hand finds your mouth. Another finds your wrist. The third point of contact is a knee that puts your shoulders into the mattress and keeps them there.',
+          'You try to yell. The sound goes nowhere useful.',
+        ],
+        nextBeatId: 'stairs',
+      },
+      stairs: {
+        id: 'stairs',
+        speakerName: 'Narration',
+        locationLabel: 'Studio 4B · Stairwell',
+        paragraphs: [
+          'They don’t rush. Rushing is for amateurs and people who care about witnesses.',
+          'A jacket goes over your head. Zip ties bite your wrists behind your back. Someone checks the window, the alley, the time on their phone, then nods once.',
+          'You hit the stairwell sideways, half-dragged, half-walked. A landing. Another. The street smells like wet asphalt and early fryer oil. A van door slides open. You go in hard enough that your shoulder remembers it.',
         ],
         nextBeatId: 'van',
       },
       van: {
         id: 'van',
         speakerName: 'Narration',
-        locationLabel: 'Lower Harbor',
+        locationLabel: 'Lower Harbor · Van',
         paragraphs: [
-          'You leave the building without using the stairs the normal way.',
-          'A van. Zip ties. The kind of quiet drive that does not stop for lights if it does not have to.',
-          'You try to keep track of turns. You lose count somewhere around the canal.',
+          'The drive is quiet in the way that makes every turn feel intentional.',
+          'Nobody talks to you. Nobody needs to. You count lefts and rights until the canal and the pier smell bleed together and the map in your head stops being useful.',
+          'When the van stops, the jacket comes off. Concrete. A low ceiling. A table that has seen work that wasn’t paperwork.',
         ],
         nextBeatId: 'moretti',
       },
@@ -623,9 +636,11 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerRole: 'Creditor',
         locationLabel: 'Somewhere off Pier Row',
         paragraphs: [
-          'Moretti is already there when they drag you in. Coat on. Folder open. He does not look angry. He looks inconvenienced.',
-          '“Friday was a clear invitation,” he says. “You treated it like a suggestion.”',
-          'He taps the balance line with one finger. “I don’t leave principal on the street. You should not have ignored me.”',
+          'Moretti is already there. Coat still on. The same folder you were supposed to sit in front of on Friday, open now like a finished argument.',
+          'He doesn’t raise his voice. He never seems to need to.',
+          '“I said Friday,” he tells you. “Clear as a receipt. You treated it like weather. Like it might pass if you stayed indoors.”',
+          'One of the men shifts behind you. Moretti doesn’t look at him. He looks at you the way people look at a line item that has stopped being negotiable.',
+          '“Clara took my money and vanished. You put your name under hers. That makes this simple. I don’t leave principal on the street, and I don’t send a second invitation after the first one gets ignored.”',
         ],
         nextBeatId: 'end',
       },
@@ -634,8 +649,10 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Somewhere off Pier Row',
         paragraphs: [
-          'There is no speech after that. No second chance in the room.',
-          'The last thing you understand clearly is that people who miss Moretti’s appointments do not get to write the ending themselves.',
+          'He closes the folder with two fingers.',
+          '“You had a way to work it off,” Moretti says. “You chose the other column.”',
+          'What happens after that is efficient. Not theatrical. Not long enough for a speech of your own. The room has the practiced quiet of people who have done this before and expect to do it again.',
+          'You understand, in the last clear stretch of thinking you get, that Vincent Moretti does not bluff about Saturday morning. He schedules it.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('early_bad_ending', true);
@@ -667,25 +684,67 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerName: 'Narration',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          'Moretti does not stand when you walk over. Folder on the table. Whiskey he is not drinking. Two guys at the rail pretending the door is interesting.',
-          '“Sit,” Moretti says. “You’re already expensive.”',
+          'The Iron Anchor smells like old fryer oil, wet coats, and the kind of cleaning product that never quite wins.',
+          'Moretti’s booth is in the back, away from the windows. He doesn’t stand when you walk up. Folder on the table. A whiskey he isn’t drinking. Two men at the rail who look like they’re watching the door for weather and mean something else entirely.',
+          '“Sit,” he says. Not unfriendly. Not friendly either. “You’re already late in the only way that matters.”',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('met_moretti', true);
         },
-        nextBeatId: 'pitch',
+        nextBeatId: 'clara',
       },
-      pitch: {
-        id: 'pitch',
+      clara: {
+        id: 'clara',
         speakerName: 'Vincent Moretti',
         speakerRole: 'Creditor',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          '“Your mother walked out of here with five hundred thousand in cashier’s checks and got on a ferry that somehow forgot to keep a real passenger list. The clinic’s a P.O. box and stolen letterhead.”',
-          'He taps the balance line. “I don’t chase ghosts. I collect from the name on the note.”',
-          '“Across the canal is The Velvet Ledger—Helena Vane’s place. Women only. My crew can’t walk those floors. You can, with the right clothes and the right name.”',
-          '“You go in. You work. You tell me what matters. Debt moves the right direction.”',
-          'His face does not change. “Or I recover the principal the quieter way. You’re young. Baseline’s good. People still pay for parts.”',
+          'He turns the folder so you can see the top sheet without touching it.',
+          '“Clara came to me with a story. Dying. Expensive treatment. A son who still answered his phone. She needed a co-signer because her own paper was garbage and she knew it.”',
+          '“I ran the numbers. I ran her. Clinic looked real enough on a first pass. She signed. You signed. Five hundred thousand left this place in cashier’s checks.”',
+          'He sits back. The booth vinyl creaks.',
+          '“Two days later the clinic number routed to a strip-mall realtor. The ferry log for the afternoon she ‘left for treatment’ has a gap where a person should be. Her phone’s a brick. She’s not in a hospital bed, Andrew. She’s gone. And she took my money with her.”',
+        ],
+        nextBeatId: 'debt',
+      },
+      debt: {
+        id: 'debt',
+        speakerName: 'Vincent Moretti',
+        speakerRole: 'Creditor',
+        locationLabel: 'Iron Anchor · Back booth',
+        paragraphs: [
+          '“I don’t chase ghosts across half the coast for sport. I collect from the name still on the note.”',
+          'His finger lands on your signature. Not hard. Precise.',
+          '“That’s you. Alive. Local. Employed enough to keep a studio with a radiator that complains. The debt didn’t vanish when she did. It slid. You’re under it now.”',
+          'One of the men at the rail shifts his weight. Moretti doesn’t glance over. He doesn’t need the theater. The room already understands who sets the temperature.',
+        ],
+        nextBeatId: 'offer',
+      },
+      offer: {
+        id: 'offer',
+        speakerName: 'Vincent Moretti',
+        speakerRole: 'Creditor',
+        locationLabel: 'Iron Anchor · Back booth',
+        paragraphs: [
+          '“I’m going to offer you a way to work this that doesn’t end with you disappearing into a ledger.”',
+          '“Across the canal, Helena Vane runs The Velvet Ledger. Women only. High tables. Private rooms. Money moves through that place in ways I can’t see from the street, and I need eyes inside.”',
+          '“Problem is, my guys are known. Faces. Tattoos. The kind of recognition that gets a man turned around at the service door before he orders a drink. I can’t put them on that floor without lighting up every camera Vane owns.”',
+          'He studies you the way a contractor studies a gap in a wall.',
+          '“You, I can dress. New name. References that already exist if anyone checks. You go in as staff. You keep your head down. You tell me what matters—who’s protected, where the real books sit, who Vane trusts when the doors lock. Debt moves the right direction. You stay breathing.”',
+        ],
+        nextBeatId: 'alternative',
+      },
+      alternative: {
+        id: 'alternative',
+        speakerName: 'Vincent Moretti',
+        speakerRole: 'Creditor',
+        locationLabel: 'Iron Anchor · Back booth',
+        paragraphs: [
+          '“If you walk out of here without taking the job, I recover the principal the other way.”',
+          'He says it flat. No smile. No apology layered on top to make it easier to hear.',
+          '“You’re young. Clean enough baseline. There is a market that does not ask how a kidney got on a tray, and it pays a fraction of half a million, which is still better than a hole in my accounts. I don’t prefer that column. I use it when someone decides they’re too proud to work.”',
+          'The whiskey still sits untouched. The folder stays open.',
+          '“So. You put on a skirt and a name that isn’t yours, and you earn this down from the inside. Or my people stop having a reason to keep you in one piece. Those are the terms. Say which one you’re living with.”',
         ],
         choices: [
           {
@@ -706,8 +765,11 @@ export const SCENES: Record<string, SceneDefinition> = {
         speakerRole: 'Creditor',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          '“Fine. On paper you’re Valerie Mercer. References are already planted. Start in the service corridor, keep your head down, and bring me something worth reading.”',
-          'He slides a garment box and a keycard across. “Miss a check-in and we talk about the other option again.”',
+          'Moretti nods once, like you checked a box he expected.',
+          '“On paper you’re Valerie Mercer. Service track. References are already planted where Vane’s people look. You start in the corridor jobs and you don’t get clever until I say so.”',
+          'He slides a garment box across the table, then a keycard in a plain sleeve. The box is heavier than clothes should feel.',
+          '“Miss a check-in and we revisit the other option. Bring me something worth the risk I just took on a pizza kid with a dead woman’s signature under his.”',
+          '“Get out of my booth. Looking scared is fine. Looking like you’re about to run is how people earn a Saturday they don’t walk away from.”',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('agreed_to_undercover', true);
@@ -730,14 +792,35 @@ export const SCENES: Record<string, SceneDefinition> = {
       },
       refuse: {
         id: 'refuse',
+        speakerName: 'Narration',
+        locationLabel: 'Iron Anchor · Back booth',
+        paragraphs: [
+          'You say no. Or you say something that amounts to the same thing. The air in the booth doesn’t change temperature. Moretti’s expression barely does either.',
+          '“I offered the version where you keep a schedule,” he says. “Remember that I started there.”',
+        ],
+        nextBeatId: 'refuse_2',
+      },
+      refuse_2: {
+        id: 'refuse_2',
         speakerName: 'Vincent Moretti',
         speakerRole: 'Creditor',
         locationLabel: 'Iron Anchor · Back booth',
         paragraphs: [
-          'Moretti looks at you for a long second.',
-          '“I offered the polite version,” he says. “Remember that.”',
-          'He closes the folder and nods at the rail. The two men stand up.',
-          'There is not much of a chase. Alleys behind Pier 9 do not make the morning news.',
+          'He closes the folder. The soft sound is worse than a slam.',
+          '“I don’t argue with pride. Pride is expensive and it doesn’t pay interest.”',
+          'He nods once toward the rail. The two men move without conversation. One of them is already between you and the front door before you’ve fully turned your head.',
+        ],
+        nextBeatId: 'refuse_3',
+      },
+      refuse_3: {
+        id: 'refuse_3',
+        speakerName: 'Narration',
+        locationLabel: 'Iron Anchor · Back',
+        paragraphs: [
+          'There isn’t a chase worth describing. The hallway behind the kitchen is narrow. The exit that isn’t for customers opens on an alley that doesn’t care about you.',
+          'A hand between your shoulders. Concrete. The kind of quiet that means the bar’s music was always a convenience, not a shield.',
+          'Moretti doesn’t follow you out. He doesn’t need to watch. The men who work for him already know which parts of a person still have value when the debt can’t be worked off in clothes and a fake name.',
+          'You had a Friday meeting. You used it to say no. Vincent Moretti does not leave that answer on the table.',
         ],
         onEnter: (ctx) => {
           ctx.setFlag('early_bad_ending', true);
