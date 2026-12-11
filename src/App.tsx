@@ -48,6 +48,7 @@ import {
   travelToLocation,
   unequipClothingSlot,
   useInventoryItem,
+  rewindToMorettiFriday,
 } from './engine/gameEngine';
 import type {
   ClothingSlot,
@@ -164,6 +165,16 @@ export default function App() {
     setPhase('playing');
     persistAutosave(fresh);
   }, [persistAutosave]);
+
+  const handleRewindFriday = useCallback(() => {
+    const next = rewindToMorettiFriday(gameState);
+    setGameState(next);
+    setUndoStack([]);
+    setRedoStack([]);
+    setActiveView('location');
+    setPhase('playing');
+    persistAutosave(next);
+  }, [gameState, persistAutosave]);
 
   const handleContinueLatest = useCallback(() => {
     const target = latestSave ?? loadFromLocalSlot('autosave');
@@ -583,6 +594,7 @@ export default function App() {
               onSkip={handleSkipScene}
               onRestartRun={handleStartNew}
               onOpenSaves={() => handleSelectView('settings')}
+              onRewindFriday={handleRewindFriday}
             />
           ) : (
             <LocationHubView

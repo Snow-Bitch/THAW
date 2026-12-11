@@ -583,6 +583,73 @@ export const SCENES: Record<string, SceneDefinition> = {
     },
   },
 
+  scene_moretti_collection: {
+    id: 'scene_moretti_collection',
+    title: 'Collection',
+    arcId: 'arc_prologue',
+    locationId: 'apartment',
+    summary: 'You ignored Vincent Moretti’s deadline.',
+    skippable: false,
+    entryBeatId: 'lock',
+    beats: {
+      lock: {
+        id: 'lock',
+        speakerName: 'Narration',
+        locationLabel: 'Studio 4B',
+        paragraphs: [
+          'The lock gives before you are fully awake.',
+          'Not a polite knock. Not a landlord key. The door hits the chain and the chain loses.',
+          'Two men are already in the room. One of them has a hand over your mouth before you can make a useful sound.',
+        ],
+        nextBeatId: 'van',
+      },
+      van: {
+        id: 'van',
+        speakerName: 'Narration',
+        locationLabel: 'Lower Harbor',
+        paragraphs: [
+          'You leave the building without using the stairs the normal way.',
+          'A van. Zip ties. The kind of quiet drive that does not stop for lights if it does not have to.',
+          'You try to keep track of turns. You lose count somewhere around the canal.',
+        ],
+        nextBeatId: 'moretti',
+      },
+      moretti: {
+        id: 'moretti',
+        speakerName: 'Vincent Moretti',
+        speakerRole: 'Creditor',
+        locationLabel: 'Somewhere off Pier Row',
+        paragraphs: [
+          'Moretti is already there when they drag you in. Coat on. Folder open. He does not look angry. He looks inconvenienced.',
+          '“Friday was a clear invitation,” he says. “You treated it like a suggestion.”',
+          'He taps the balance line with one finger. “I don’t leave principal on the street. You should not have ignored me.”',
+        ],
+        nextBeatId: 'end',
+      },
+      end: {
+        id: 'end',
+        speakerName: 'Narration',
+        locationLabel: 'Somewhere off Pier Row',
+        paragraphs: [
+          'There is no speech after that. No second chance in the room.',
+          'The last thing you understand clearly is that people who miss Moretti’s appointments do not get to write the ending themselves.',
+        ],
+        onEnter: (ctx) => {
+          ctx.setFlag('early_bad_ending', true);
+          ctx.markGameOver(
+            'BAD ENDING 0 — You missed Friday. Saturday morning, Moretti collected the principal in person.',
+          );
+        },
+        choices: [
+          {
+            id: 'ack',
+            label: '…',
+          },
+        ],
+      },
+    },
+  },
+
   scene_iron_anchor_terms: {
     id: 'scene_iron_anchor_terms',
     title: 'Terms',

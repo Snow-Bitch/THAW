@@ -12,6 +12,7 @@ interface SceneStageProps {
   onSkip: () => void;
   onRestartRun: () => void;
   onOpenSaves: () => void;
+  onRewindFriday?: () => void;
 }
 
 export function SceneStage({
@@ -23,10 +24,16 @@ export function SceneStage({
   onSkip,
   onRestartRun,
   onOpenSaves,
+  onRewindFriday,
 }: SceneStageProps) {
   const [inputVal, setInputVal] = useState('');
 
   if (state.gameOverReason) {
+    const canRewindFriday =
+      state.flags.early_bad_ending === true &&
+      Number(state.flags.moretti_meet_day) > 0 &&
+      typeof onRewindFriday === 'function';
+
     return (
       <div className="max-w-2xl mx-auto my-8 p-7 rounded-[16px] bg-[var(--bg-card)] border border-[var(--accent-danger)]/50 space-y-5">
         <div className="space-y-1">
@@ -38,14 +45,25 @@ export function SceneStage({
           </h1>
         </div>
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-          Vincent Moretti closed your account on Day {state.day}. Start a fresh run or
-          restore one of your saved checkpoints.
+          {canRewindFriday
+            ? 'You can try Friday again from the morning of the deadline, start a fresh run, or load a save.'
+            : 'Start a fresh run or restore one of your saved checkpoints.'}
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
+          {canRewindFriday ? (
+            <button
+              type="button"
+              onClick={onRewindFriday}
+              className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <span>Wake up Friday morning</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onRestartRun}
-            className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-white dark:text-[#0a0a0f] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[var(--bg-tertiary)] border border-[var(--border-default)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>Start Over</span>

@@ -295,10 +295,9 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 ctx.state.day >= Number(ctx.state.flags.moretti_deadline_day) &&
                 ctx.state.flags.met_moretti !== true
               ) {
-                ctx.markGameOver(
-                  'BAD ENDING 0 — You missed Moretti’s Friday deadline. Saturday morning, his people collect the principal from what is left of you.',
-                );
-                return 'You do not wake up to the radiator. You wake up to hands that are not yours.';
+                // Break-in / collection scene instead of an instant text dump
+                ctx.state.flags.__startScene = 'scene_moretti_collection';
+                return 'Something is wrong with the lock.';
               }
               if (
                 ctx.state.flags.mom_no_show === true &&

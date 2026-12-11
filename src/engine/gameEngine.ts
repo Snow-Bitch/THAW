@@ -699,14 +699,28 @@ export function travelToLocation(
   locationId: string,
   world: GameWorld,
 ): GameState {
-  if (isPhoneCheckRequired(state)) {
-    const draft = cloneState(state);
-    draft.lastActivity = {
-      title: 'Phone',
-      body: phoneCheckBlockMessage(),
-      changes: [],
-    };
-    return draft;
+  const obligation = getUrgentObligation(state);
+  if (obligation) {
+    // Phone lock: nowhere until you open the thread
+    if (obligation.id === 'phone') {
+      const draft = cloneState(state);
+      draft.lastActivity = {
+        title: 'Phone',
+        body: obligation.message,
+        changes: [],
+      };
+      return draft;
+    }
+    // Meeting days: only the café is allowed
+    if (obligation.allowLocationId && locationId !== obligation.allowLocationId) {
+      const draft = cloneState(state);
+      draft.lastActivity = {
+        title: 'Not now',
+        body: obligation.message,
+        changes: [],
+      };
+      return draft;
+    }
   }
   if (!canTravel(state)) return state;
   const loc = world.locations[locationId];
@@ -793,20 +807,107 @@ export function phoneCheckBlockMessage(): string {
   return 'I should really check my phone.';
 }
 
+/** Urgent story obligations that lock the day until handled. */
+export type UrgentObligation = {
+  id: string;
+  message: string;
+  /** Travel is only allowed to this location (if set). */
+  allowLocationId?: string;
+};
+
+export function getUrgentObligation(state: GameState): UrgentObligation | null {
+  if (state.flags.must_check_phone === true) {
+    return {
+      id: 'phone',
+      message: phoneCheckBlockMessage(),
+    };
+  }
+
+  const meetingDay = Number(state.flags.mom_meeting_day ?? -1);
+  if (
+    state.flags.mom_meeting_scheduled === true &&
+    state.flags.met_mom !== true &&
+    meetingDay > 0 &&
+    state.day >= meetingDay
+  ) {
+    return {
+      id: 'cafe_meeting',
+      message: 'I need to meet Clara at Harborview Café today. I shouldn’t put this off.',
+      allowLocationId: 'cafe',
+    };
+  }
+
+  const checkinDay = Number(state.flags.mom_checkin_day ?? -1);
+  if (
+    state.flags.signed_loan === true &&
+    state.flags.mom_no_show !== true &&
+    checkinDay > 0 &&
+    state.day >= checkinDay
+  ) {
+    return {
+      id: 'cafe_checkin',
+      message: 'Clara was supposed to meet me at the café today. I should go.',
+      allowLocationId: 'cafe',
+    };
+  }
+
+  return null;
+}
+
+export function isActionBlockedByObligation(state: GameState): boolean {
+  return getUrgentObligation(state) !== null;
+}
+
+export function obligationBlockMessage(state: GameState): string {
+  return getUrgentObligation(state)?.message ?? phoneCheckBlockMessage();
+}
+
+/** Rewind after missing Moretti: back to Friday morning, still able to go to the Anchor. */
+export function rewindToMorettiFriday(state: GameState): GameState {
+  const draft = cloneState(state);
+  const friday = Number(draft.flags.moretti_meet_day ?? draft.day);
+  draft.day = friday > 0 ? friday : draft.day;
+  draft.timeSlotIndex = 0;
+  draft.gameOverReason = null;
+  draft.activeScene = null;
+  draft.flags.early_bad_ending = false;
+  draft.flags.met_moretti = false;
+  draft.currentLocationId = 'apartment';
+  draft.currentSubLocationId = 'apt_room';
+  if (!draft.unlockedLocationIds.includes('iron_anchor')) {
+    draft.unlockedLocationIds = [...draft.unlockedLocationIds, 'iron_anchor'];
+  }
+  draft.lastActivity = {
+    title: 'Friday morning',
+    body: 'You wake on Friday with Moretti’s deadline still ahead of you. The Iron Anchor is waiting.',
+    changes: [],
+  };
+  return draft;
+}
+
 export function performRoomAction(
   state: GameState,
   action: RoomAction,
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
-  if (isPhoneCheckRequired(state)) {
-    const draft = cloneState(state);
-    draft.lastActivity = {
-      title: 'Phone',
-      body: phoneCheckBlockMessage(),
-      changes: [],
-    };
-    return draft;
+  const obligation = getUrgentObligation(state);
+  if (obligation) {
+    // Phone lock: nothing until you read the thread.
+    // Meeting lock: block time-wasters everywhere except the required location,
+    // so café actions (talk to Clara / sit at the table) still work.
+    const atAllowed =
+      obligation.allowLocationId != null &&
+      state.currentLocationId === obligation.allowLocationId;
+    if (obligation.id === 'phone' || !atAllowed) {
+      const draft = cloneState(state);
+      draft.lastActivity = {
+        title: obligation.id === 'phone' ? 'Phone' : 'Not now',
+        body: obligation.message,
+        changes: [],
+      };
+      return draft;
+    }
   }
   if (action.condition && !action.condition(state, world)) return state;
   if (getRoomActionLockReason(state, action, world)) return state;
@@ -889,11 +990,12 @@ export function passTimeSlot(
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
-  if (isPhoneCheckRequired(state)) {
+  const obligation = getUrgentObligation(state);
+  if (obligation) {
     const draft = cloneState(state);
     draft.lastActivity = {
-      title: 'Phone',
-      body: phoneCheckBlockMessage(),
+      title: obligation.id === 'phone' ? 'Phone' : 'Not now',
+      body: obligation.message,
       changes: [],
     };
     return draft;
@@ -928,11 +1030,12 @@ export function sleepAtApartment(
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
-  if (isPhoneCheckRequired(state)) {
+  const obligation = getUrgentObligation(state);
+  if (obligation) {
     const draft = cloneState(state);
     draft.lastActivity = {
-      title: 'Phone',
-      body: phoneCheckBlockMessage(),
+      title: obligation.id === 'phone' ? 'Phone' : 'Not now',
+      body: obligation.message,
       changes: [],
     };
     return draft;
@@ -1021,6 +1124,31 @@ export function talkToNpc(
   world: GameWorld,
 ): GameState {
   if (!canTravel(state)) return state;
+  const obligation = getUrgentObligation(state);
+  if (obligation) {
+    if (obligation.id === 'phone') {
+      const draft = cloneState(state);
+      draft.lastActivity = {
+        title: 'Phone',
+        body: obligation.message,
+        changes: [],
+      };
+      return draft;
+    }
+    // On meeting days, only Clara (at the café) is a valid talk target
+    if (
+      (obligation.id === 'cafe_meeting' || obligation.id === 'cafe_checkin') &&
+      npcId !== 'clara'
+    ) {
+      const draft = cloneState(state);
+      draft.lastActivity = {
+        title: 'Not now',
+        body: obligation.message,
+        changes: [],
+      };
+      return draft;
+    }
+  }
   const npc = world.npcs[npcId];
   if (!npc) return state;
   // Clara only on/after the scheduled café day (or after the Mom meeting has happened)
@@ -1030,6 +1158,18 @@ export function talkToNpc(
       state.flags.met_mom === true ||
       (meetingDay > 0 && state.day >= meetingDay);
     if (!allowed) return state;
+    // Prefer the story beats over small talk when those days are due
+    if (state.flags.met_mom !== true) {
+      return startScene(state, 'scene_cafe_meeting', world);
+    }
+    if (
+      state.flags.signed_loan === true &&
+      state.flags.mom_no_show !== true &&
+      Number(state.flags.mom_checkin_day) > 0 &&
+      state.day >= Number(state.flags.mom_checkin_day)
+    ) {
+      return startScene(state, 'scene_cafe_no_show', world);
+    }
     const pool = [
       'scene_talk_clara_a',
       'scene_talk_clara_b',
