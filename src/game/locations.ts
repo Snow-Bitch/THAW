@@ -417,7 +417,6 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
         subtitle: 'Pass time the long way. Random rabbit holes included.',
         isAvailable: (s) => s.flags.tut_uniform_on === true,
         lockedSubtitle: 'Finish getting ready for work first.',
-        hasEventBadge: (s) => s.flags.moretti_contacted === true && s.flags.met_moretti !== true,
         actions: [
           {
             id: 'play_games',
