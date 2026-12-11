@@ -220,60 +220,57 @@ export function Sidebar({
             </span>
           </div>
         </div>
-            </div>
-          )}
 
-          {trackedNpcs.length > 0 && (
-            <div className="p-2.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-              <button
-                type="button"
-                onClick={() => setCharsOpen((v) => !v)}
-                className="w-full flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <span>Main Characters ({trackedNpcs.length})</span>
-                {charsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-              {charsOpen && (
-                <div className="space-y-2">
-                  {trackedNpcs.map(({npc, hint}) => (
-                    <div
-                      key={npc.id}
-                      className="pt-1.5 first:pt-0 border-t first:border-t-0 border-[var(--border-subtle)] space-y-0.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                          {npc.name}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onTogglePinNpc(npc.id)}
-                          aria-label={`Unpin ${npc.name}`}
-                          title="Unpin character"
-                          className="text-[var(--text-muted)] hover:text-[var(--accent-primary)] cursor-pointer"
-                        >
-                          <PinOff className="w-3 h-3" aria-hidden="true" />
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-[var(--accent-primary)] leading-snug">
-                        {hint}
-                      </p>
-                      <div className="flex flex-wrap gap-1 pt-0.5">
-                        {npc.scheduleSummary.map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+        {trackedNpcs.length > 0 && (
+          <div className="p-2.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <button
+              type="button"
+              onClick={() => setCharsOpen((v) => !v)}
+              className="w-full flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span>Main Characters ({trackedNpcs.length})</span>
+              {charsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+            {charsOpen && (
+              <div className="space-y-2">
+                {trackedNpcs.map(({npc, hint}) => (
+                  <div
+                    key={npc.id}
+                    className="pt-1.5 first:pt-0 border-t first:border-t-0 border-[var(--border-subtle)] space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {npc.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onTogglePinNpc(npc.id)}
+                        aria-label={`Unpin ${npc.name}`}
+                        title="Unpin character"
+                        className="text-[var(--text-muted)] hover:text-[var(--accent-primary)] cursor-pointer"
+                      >
+                        <PinOff className="w-3 h-3" aria-hidden="true" />
+                      </button>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                    <p className="text-[11px] text-[var(--accent-primary)] leading-snug">
+                      {hint}
+                    </p>
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {npc.scheduleSummary.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Collapsible Stats Chip Grid */}
         <div className="space-y-1.5">

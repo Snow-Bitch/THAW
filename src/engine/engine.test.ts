@@ -6,7 +6,9 @@ import {
   chooseSceneOption,
   createInitialState,
   getActiveSceneAndBeat,
+  markPhoneThreadRead,
   performRoomAction,
+  sendCustomPhoneMessage,
   sendPhoneReply,
   selectSubLocation,
   travelToLocation,
@@ -116,7 +118,11 @@ test('cafe no-show must not fire before check-in day', () => {
     },
     unlockedLocationIds: [...state.unlockedLocationIds, 'cafe', 'pizza_job'],
   };
-  state = travelToLocation(state, 'cafe', GAME_WORLD);
+  state = {
+    ...state,
+    currentLocationId: 'cafe',
+  };
+  state = selectSubLocation(state, 'cafe_corner', GAME_WORLD);
   assert.equal(state.activeScene?.sceneId, 'scene_cafe_meeting');
 
   // After meeting+sign, same day must NOT no-show
@@ -135,4 +141,48 @@ test('cafe no-show must not fire before check-in day', () => {
   };
   const sub = selectSubLocation(state, 'cafe_corner', GAME_WORLD);
   assert.equal(sub.activeScene, null, 'no-show must wait until check-in day');
+});
+
+test('phone thread read clears pending contact and keeps multi-contact threads independent', () => {
+  let state = createInitialState(GAME_WORLD);
+  state = {
+    ...state,
+    flags: {
+      ...state.flags,
+      pending_phone_contact: 'mom',
+      mom_blocked: true,
+    },
+    phone: {
+      mom: {
+        unread: 1,
+        messages: [
+          {id: 'm1', sender: 'npc', text: 'Are you there?', timestamp: 'Day 1 · Afternoon'},
+        ],
+        pendingReplyIds: [],
+      },
+      moretti: {
+        unread: 1,
+        messages: [
+          {id: 'v1', sender: 'npc', text: 'Friday. Iron Anchor.', timestamp: 'Day 10 · Morning'},
+        ],
+        pendingReplyIds: ['moretti_r_ok'],
+      },
+    },
+  };
+
+  state = markPhoneThreadRead(state, 'mom');
+  assert.equal(state.phone.mom.unread, 0);
+  assert.equal(state.flags.pending_phone_contact, '');
+  assert.equal(state.phone.moretti.unread, 1);
+
+  state = markPhoneThreadRead(state, 'moretti');
+  assert.equal(state.phone.moretti.unread, 0);
+
+  state = sendCustomPhoneMessage(state, 'mom', 'Hello?', GAME_WORLD);
+  assert.equal(
+    state.phone.mom.messages.at(-1)?.sender,
+    'system',
+    'blocked mom contact should yield delivery failure',
+  );
+  assert.equal(state.phone.moretti.messages.length, 1);
 });
