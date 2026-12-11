@@ -303,8 +303,10 @@ export const LOCATIONS: Record<string, LocationDefinition> = {
                 ctx.state.flags.mom_no_show === true &&
                 ctx.state.flags.moretti_contacted !== true
               ) {
+                // Text arrives, but do not force-open Phone — rails block other actions
+                // until the player checks it themselves.
                 ctx.setFlag('moretti_contacted', true);
-                ctx.setFlag('must_check_phone', true);
+                ctx.setFlag('moretti_text_read', false);
                 ctx.setFlag('pending_phone_contact', 'moretti');
                 const day = ctx.state.day;
                 const weekdayIndex = (day - 1) % 7;

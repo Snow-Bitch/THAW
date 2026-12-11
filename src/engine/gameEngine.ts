@@ -802,7 +802,7 @@ export function isPhoneCheckRequired(state: GameState): boolean {
 }
 
 export function phoneCheckBlockMessage(): string {
-  return 'I should really check my phone.';
+  return 'I should check my phone first.';
 }
 
 /**
@@ -825,11 +825,24 @@ function flagOn(state: GameState, key: string): boolean {
 }
 
 export function getUrgentObligation(state: GameState): UrgentObligation | null {
-  // Forced phone read
+  // Forced phone read (Mom mid-shift cutscene, etc.)
   if (flagOn(state, 'must_check_phone')) {
     return {
       id: 'phone',
       message: phoneCheckBlockMessage(),
+      hard: true,
+    };
+  }
+
+  // Moretti text: do not force-open Phone — block other actions until they check it
+  if (
+    flagOn(state, 'moretti_contacted') &&
+    !flagOn(state, 'moretti_text_read') &&
+    !flagOn(state, 'moretti_dread_done')
+  ) {
+    return {
+      id: 'check_moretti_text',
+      message: 'I should check my phone first.',
       hard: true,
     };
   }
